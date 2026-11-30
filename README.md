@@ -28,6 +28,35 @@ to your `app` folder. The affected files can be copied or merged from
 Copy `env` to `.env` and tailor for your app, specifically the baseURL
 and any database settings.
 
+### Konfigurasi SATUSEHAT
+
+CodeIgniter membaca `.env` dari direktori utama proyek, termasuk saat dijalankan
+melalui `php spark`. Ubah `CI_ENVIRONMENT` di `.env` untuk memilih profil SATUSEHAT.
+
+| `CI_ENVIRONMENT` | Awalan variabel | Lingkungan SATUSEHAT |
+| --- | --- | --- |
+| `development` | `SATUSEHAT_DEV_` | Sandbox |
+| `production` | `SATUSEHAT_PROD_` | Production |
+
+Untuk setiap profil, gunakan awalan di atas pada `OAUTH_BASE_URL`, `FHIR_BASE_URL`,
+`ORGANIZATION_ID`, `CLIENT_ID`, dan `CLIENT_SECRET`. Backend dapat membaca profil
+aktif melalui `new \Config\Satusehat()`. Setelah mengganti profil, mulai ulang
+proses worker yang berjalan terus-menerus agar membaca konfigurasi terbaru.
+
+#### Pemicu sinkronisasi pasien
+
+Runner `nodejs/service.js` memanggil `POST /restapi/satusehat/patient/get-patient/patient-by-nik`
+tanpa body saat dimulai dan setiap dua menit. Dari direktori utama proyek, jalankan dengan Node.js
+yang mendukung `--env-file`:
+
+```powershell
+node --env-file=.env nodejs/service.js
+```
+
+Runner dan CodeIgniter memakai `TOKEN` dari `.env`. Atur
+`PATIENT_SYNC_URL` jika URL endpoint berbeda dari URL XAMPP lokal bawaan
+`http://localhost/dataanalyst/interoperabilitas/public/index.php/restapi/satusehat/patient/get-patient/patient-by-nik`.
+
 ## Important Change with index.php
 
 `index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
