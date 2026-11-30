@@ -49,6 +49,17 @@ class SatusehatClient
             'identifier' => 'https://fhir.kemkes.go.id/id/nik|' . $nik,
         ]);
     }
+    
+    public function getPractitionerId(string $nik): ResponseInterface
+    {
+        if (! preg_match('/\A[0-9]{16}\z/', $nik)) {
+            throw new InvalidArgumentException('NIK pasien harus berisi 16 digit.');
+        }
+
+        return $this->get('Practitioner', [
+            'identifier' => 'https://fhir.kemkes.go.id/id/nik|' . $nik,
+        ]);
+    }
 
     private function requestFhir(string $method, string $path, array $options): ResponseInterface
     {

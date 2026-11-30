@@ -5,7 +5,7 @@ namespace App\Models\Satusehat;
 use CodeIgniter\Model;
 use RuntimeException;
 
-class PatientMappingModel extends Model
+class PatientModel extends Model
 {
     public function datapasien(): array
     {
@@ -24,7 +24,7 @@ class PatientMappingModel extends Model
                   AND A.NO_IDENTITAS NOT IN ('\\', '-', '`')
                   AND LENGTH(A.NO_IDENTITAS) = 16
 
-                UNION ALL
+                /*UNION ALL
 
                 SELECT A.PASIEN_ID, A.NO_IDENTITAS, A.NAMA,
                        TO_CHAR(A.SATUSEHAT_DATE, 'DD.MM.YYYY HH24:MI:SS') AS SATUSEHAT_DATE,
@@ -36,7 +36,7 @@ class PatientMappingModel extends Model
                   AND A.SATUSEHAT_ID IN ('X', 'NOT FOUND')
                   AND A.NO_IDENTITAS IS NOT NULL
                   AND A.NO_IDENTITAS NOT IN ('\\', '-', '`')
-                  AND LENGTH(A.NO_IDENTITAS) = 16
+                  AND LENGTH(A.NO_IDENTITAS) = 16*/
             )
             ORDER BY PRIORITY, SORT_ORDER
             FETCH FIRST 10 ROWS ONLY

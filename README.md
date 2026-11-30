@@ -45,17 +45,17 @@ proses worker yang berjalan terus-menerus agar membaca konfigurasi terbaru.
 
 #### Pemicu sinkronisasi pasien
 
-Runner `nodejs/service.js` memanggil `POST /restapi/satusehat/patient/get-patient/patient-by-nik`
+Runner `nodejs/service.js` memanggil `POST /restapi/satusehat/patient`
 tanpa body saat dimulai dan setiap dua menit. Dari direktori utama proyek, jalankan dengan Node.js
-yang mendukung `--env-file`:
+yang mendukung `process.loadEnvFile` (Node.js 20.12+ atau 21.7+):
 
 ```powershell
-node --env-file=.env nodejs/service.js
+node nodejs/service.js
 ```
 
-Runner dan CodeIgniter memakai `TOKEN` dari `.env`. Atur
+Runner dan CodeIgniter memakai `SATUSEHAT_TOKEN` dari `.env`. Atur
 `PATIENT_SYNC_URL` jika URL endpoint berbeda dari URL XAMPP lokal bawaan
-`http://localhost/dataanalyst/interoperabilitas/public/index.php/restapi/satusehat/patient/get-patient/patient-by-nik`.
+`http://localhost/dataanalyst/interoperabilitas/public/index.php/restapi/satusehat/patient`.
 
 ## Important Change with index.php
 

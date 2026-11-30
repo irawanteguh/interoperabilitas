@@ -3,16 +3,22 @@
 namespace App\Controllers\Restapi\Satusehat\Patient;
 
 use App\Controllers\BaseController;
-use App\Models\Satusehat\PatientMappingModel;
+use App\Libraries\SatusehatClient;
+use App\Libraries\SatusehatSandboxFixtures;
+use App\Models\Satusehat\PatientModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class GetPatient extends BaseController
 {
-    private PatientMappingModel $patientModel;
+    private PatientModel $patientModel;
+    private bool $isDevelopment;
+    private SatusehatClient $satusehatClient;
 
     public function __construct()
     {
-        $this->patientModel = new PatientMappingModel();
+        $this->patientModel = new PatientModel();
+        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
+        $this->satusehatClient = new SatusehatClient();
     }
 
     public function PatientByNIK(): ResponseInterface
@@ -31,50 +37,92 @@ class GetPatient extends BaseController
         foreach ($resultmodels as $patient) {
             $result = [];
 
-            $nikpatient = $this->isDevelopment ? $patient['nik']: ($patient->NO_IDENTITAS ?? '');
+            if ($this->isDevelopment) {
+                $nikpatient = SatusehatSandboxFixtures::getRandomPatient()['nik'];
+            } else {
+                $nikpatient = $patient->NO_IDENTITAS ?? '';
+            }
 
+            $result['status']          = 'Invalid Response';
+            $result['message']         = 'Respons SATUSEHAT tidak valid.';
+            $result['upstream_status'] = null;
+            $result['no_identitas']    = is_string($nikpatient) ? $nikpatient: null;
+            $result['patient_name']    = $patient->NAMA ?? null;
+            $result['satusehat_id']    = null;
+            
             if (! is_string($nikpatient) || ! preg_match('/\A[0-9]{16}\z/', $nikpatient)) {
                 $result['status']          = 'Invalid NIK';
                 $result['message']         = 'NIK pasien harus berisi 16 digit.';
-                $result['upstream_status'] = null;
-                $result['no_identitas']    = $nikpatient;
 
                 $batchResults[]    = $result;
                 continue;
             }
-
+            
             $response = $this->satusehatClient->getPatientId($nikpatient);
-            $bundle  = json_decode($response->getBody());
-            $entries = $bundle->entry ?? [];
+            $status   = $response->getStatusCode();
+            $body     = json_decode($response->getBody());
+            $total    = $body->total ?? null;
+            $response = $body->entry ?? [];
+            
+            $result['upstream_status'] = $status;
+            
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($response);
+            }
 
-            if ($response->getStatusCode() !== 200) {
+            if ($status !== 200) {
                 $result['status']          = 'Upstream Error';
-                $result['message']         = 'Pencarian gagal dengan HTTP ' . $response->getStatusCode() . '.';
-                $result['upstream_status'] = $response->getStatusCode();
-                $result['no_identitas']    = $nikpatient;
+                $result['message']         = 'Pencarian gagal dengan HTTP ' . $status . '.';
 
                 $batchResults[] = $result;
                 continue;
             }
-
-            if (count($entries) > 1 || ($bundle->total ?? 0) > 1) {
+            
+            if (($body->resourceType ?? null) !== 'Bundle' || ! is_array($response)
+                || ($total !== null && (! is_int($total) || $total < 0))) {
+                $result['status']          = 'Invalid Response';
+                $result['message']         = 'Respons SATUSEHAT tidak valid.';
+                
+                $batchResults[] = $result;
+                continue;
+            }
+            
+            if ($total > 1 || count($response) > 1) {
                 $result['status']          = 'Duplicate';
                 $result['message']         = 'Ditemukan lebih dari satu hasil pencarian.';
-                $result['upstream_status'] = $response->getStatusCode();
-                $result['no_identitas']    = $nikpatient;
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            $resource    = $entries[0]->resource ?? null;
-            $satusehatId = $resource->id ?? null;
-            $notFound    = $entries === [] && ($bundle->total ?? 0) === 0;
-
+            $resource = $response[0]->resource ?? null;
+            $id = $resource->id ?? null;
             
+            
+            if ($response === [] && ($total === null || $total === 0)) {
+                $result['status']  = 'Not Found';
+                $result['message'] = 'Pasien tidak ditemukan di SATUSEHAT.';
+            } else if (($resource->resourceType ?? null) === 'Patient' && is_string($id) && preg_match('/\A[A-Za-z0-9.-]{1,64}\z/', $id) && $total !== 0) {
+                $result['status']       = 'Found';
+                $result['message']      = 'Pasien ditemukan di SATUSEHAT.';
+                $result['satusehat_id'] = $id;
+            }
+
+            if (! $this->isDevelopment && in_array($result['status'], ['Found', 'Not Found'], true)) {
+            
+                $saved = $this->patientModel->updatedatapatient($patient->PASIEN_ID, [
+                    'SATUSEHAT_ID' => $result['status'] === 'Not Found' ? 'NOT FOUND' : $id,
+                ]);
+
+                if (! $saved) {
+                    $result['status'] = 'Update Failed';
+                    $result['message'] = 'Hasil pencarian gagal disimpan ke database.';
+                }
+            }
 
             $batchResults[] = $result;
         }
+        
 
         return $this->response->setJSON(['results' => $batchResults]);
     }

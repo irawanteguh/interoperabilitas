@@ -12,6 +12,13 @@ class SatusehatSandboxFixtures
 
         return $patients[array_rand($patients)];
     }
+    
+    public static function getRandomPractitioner(): array
+    {
+        $pratitioner = self::getPractitioner();
+
+        return $pratitioner[array_rand($pratitioner)];
+    }
 
     public static function getPatients(): array
     {
@@ -31,7 +38,7 @@ class SatusehatSandboxFixtures
         ];
     }
 
-    public static function getRandomPractitioner(): array
+    public static function getPractitioner(): array
     {
         self::requireDevelopment();
 

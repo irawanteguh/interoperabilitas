@@ -24,7 +24,7 @@ class Filters extends BaseConfig
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
-        'patientSyncToken' => \App\Filters\PatientSyncToken::class,
+        'satusehatToken' => \App\Filters\SatusehatToken::class,
     ];
 
     /**
