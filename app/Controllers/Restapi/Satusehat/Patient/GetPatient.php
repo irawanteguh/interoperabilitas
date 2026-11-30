@@ -24,7 +24,7 @@ class GetPatient extends BaseController
     {
         $this->response->setHeader('Cache-Control', 'no-store');
 
-        $resultmodels = $this->isDevelopment ? [] : $this->patientModel->datapasien();
+        $resultmodels = $this->patientModel->datapasien();
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -33,9 +33,21 @@ class GetPatient extends BaseController
             ]);
         }
 
-        return $this->response->setJSON([
-            'message' => 'Data pasien tersedia. Pemrosesan belum dijalankan.',
-            'results' => [],
-        ]);
+        $batchResults = [];
+        foreach ($resultmodels as $patient) {
+
+            if($this->isDevelopment){
+                $getrandompatient = SatusehatSandboxFixtures::getRandomPatient();
+                $nikpatient = $getrandompatient['nik'];
+            }else{
+                $nikpatient = $patient->NO_IDENTITAS ?? '';
+            }
+
+            $result['no_identitas'] = '************' . substr($nikpatient, -4);
+            $batchResults[] = $result;
+        }
+
+        return $this->response->setJSON(['results' => $batchResults]);
+
     }
 }
