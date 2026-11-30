@@ -8,16 +8,11 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class GetPatient extends BaseController
 {
-    private bool $isDevelopment;
     private PatientMappingModel $patientModel;
 
     public function __construct()
     {
-        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
-
-        if (! $this->isDevelopment) {
-            $this->patientModel = new PatientMappingModel();
-        }
+        $this->patientModel = new PatientMappingModel();
     }
 
     public function PatientByNIK(): ResponseInterface
@@ -35,19 +30,17 @@ class GetPatient extends BaseController
 
         $batchResults = [];
         foreach ($resultmodels as $patient) {
+            $result = [];
+            $nik = $patient->NO_IDENTITAS ?? '';
+            $validNik = is_string($nik) && preg_match('/\A[0-9]{16}\z/', $nik) === 1;
 
-            if($this->isDevelopment){
-                $getrandompatient = SatusehatSandboxFixtures::getRandomPatient();
-                $nikpatient = $getrandompatient['nik'];
-            }else{
-                $nikpatient = $patient->NO_IDENTITAS ?? '';
-            }
-
-            $result['no_identitas'] = '************' . substr($nikpatient, -4);
+            $result['status'] = $validNik ? 'ready' : 'invalid_nik';
+            $result['message'] = $validNik ? 'Data pasien siap diproses.' : 'NIK pasien harus berisi 16 digit.';
+            $result['upstream_status'] = null;
+            $result['no_identitas'] = $validNik ? $nik : null;
             $batchResults[] = $result;
         }
 
         return $this->response->setJSON(['results' => $batchResults]);
-
     }
 }
