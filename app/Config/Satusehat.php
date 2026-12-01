@@ -8,6 +8,7 @@ class Satusehat
 {
     public string $oauthBaseUrl;
     public string $fhirBaseUrl;
+    public string $bundleUrl;
     public string $organizationId;
     public string $clientId;
     public string $clientSecret;
@@ -25,11 +26,12 @@ class Satusehat
         }
 
         $prefix = $profiles[$environment];
-        $this->oauthBaseUrl = self::required($prefix . 'OAUTH_BASE_URL');
-        $this->fhirBaseUrl = self::required($prefix . 'FHIR_BASE_URL');
+        $this->oauthBaseUrl   = self::required($prefix . 'OAUTH_BASE_URL');
+        $this->fhirBaseUrl    = self::required($prefix . 'FHIR_BASE_URL');
+        $this->bundleUrl      = self::required($prefix . 'BUNDLE_URL');
         $this->organizationId = self::required($prefix . 'ORGANIZATION_ID');
-        $this->clientId = self::required($prefix . 'CLIENT_ID');
-        $this->clientSecret = self::required($prefix . 'CLIENT_SECRET');
+        $this->clientId       = self::required($prefix . 'CLIENT_ID');
+        $this->clientSecret   = self::required($prefix . 'CLIENT_SECRET');
     }
 
     private static function required(string $key): string

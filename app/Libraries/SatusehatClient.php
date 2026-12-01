@@ -22,6 +22,41 @@ class SatusehatClient
         $this->http = $http ?? Services::curlrequest([], null, null, false);
     }
 
+    private function getAccessToken(): string
+    {
+        $requestedAt = time();
+        if ($this->accessToken !== null && $requestedAt < $this->tokenExpiresAt) {
+            return $this->accessToken;
+        }
+
+        $url = rtrim($this->config->oauthBaseUrl, '/') . '/accesstoken';
+        $response = $this->request('POST', $url, [
+            'query' => ['grant_type' => 'client_credentials'],
+            'form_params' => [
+                'client_id'     => $this->config->clientId,
+                'client_secret' => $this->config->clientSecret,
+            ],
+        ]);
+
+        $status = $response->getStatusCode();
+        if ($status < 200 || $status >= 300) {
+            throw new RuntimeException('SATUSEHAT token request failed with HTTP ' . $status . '.', $status);
+        }
+
+        $body      = json_decode($response->getBody(), true);
+        $token     = $body['access_token'] ?? null;
+        $expiresIn = filter_var($body['expires_in'] ?? null, FILTER_VALIDATE_INT);
+        
+        if (! is_string($token) || $token === '' || $expiresIn === false || $expiresIn <= 0) {
+            throw new RuntimeException('SATUSEHAT returned an invalid token response.');
+        }
+
+        $this->accessToken = $token;
+        $this->tokenExpiresAt = $requestedAt + max(0, $expiresIn - 30);
+
+        return $token;
+    }
+
     public function get(string $path, array $query = []): ResponseInterface
     {
         return $this->requestFhir('GET', $path, ['query' => $query]);
@@ -36,6 +71,22 @@ class SatusehatClient
         return $this->requestFhir('POST', $resource, [
             'headers' => ['Content-Type' => 'application/json'],
             'body' => json_encode($payload, JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    public function postBundle(array $body): ResponseInterface
+    {
+        if (($body['resourceType'] ?? null) !== 'Bundle') {
+            throw new InvalidArgumentException('Payload harus memiliki resourceType Bundle.');
+        }
+
+        return $this->request('POST', $this->config->bundleUrl, [
+            'headers' => [
+                'Accept'        => 'application/json',
+                'Content-Type'  => 'application/json',
+                'Authorization' => 'Bearer ' . $this->getAccessToken(),
+            ],
+            'body' => json_encode($body, JSON_THROW_ON_ERROR),
         ]);
     }
 
@@ -76,41 +127,6 @@ class SatusehatClient
         }
 
         return $response;
-    }
-
-    private function getAccessToken(): string
-    {
-        $requestedAt = time();
-        if ($this->accessToken !== null && $requestedAt < $this->tokenExpiresAt) {
-            return $this->accessToken;
-        }
-
-        $url = rtrim($this->config->oauthBaseUrl, '/') . '/accesstoken';
-        $response = $this->request('POST', $url, [
-            'query' => ['grant_type' => 'client_credentials'],
-            'form_params' => [
-                'client_id'     => $this->config->clientId,
-                'client_secret' => $this->config->clientSecret,
-            ],
-        ]);
-
-        $status = $response->getStatusCode();
-        if ($status < 200 || $status >= 300) {
-            throw new RuntimeException('SATUSEHAT token request failed with HTTP ' . $status . '.', $status);
-        }
-
-        $body      = json_decode($response->getBody(), true);
-        $token     = $body['access_token'] ?? null;
-        $expiresIn = filter_var($body['expires_in'] ?? null, FILTER_VALIDATE_INT);
-        
-        if (! is_string($token) || $token === '' || $expiresIn === false || $expiresIn <= 0) {
-            throw new RuntimeException('SATUSEHAT returned an invalid token response.');
-        }
-
-        $this->accessToken = $token;
-        $this->tokenExpiresAt = $requestedAt + max(0, $expiresIn - 30);
-
-        return $token;
     }
 
     private function request(string $method, string $url, array $options): ResponseInterface

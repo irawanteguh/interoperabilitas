@@ -15,8 +15,9 @@ if (!token) {
 }
 
 const jobs = [
-    { endpoint: 'patient', controller: 'GetPatient', action: 'PatientByNIK', nameLabel: 'PATIENT NAME' },
-    { endpoint: 'practitioner', controller: 'GetPractitioner', action: 'PractitionerByNIK', nameLabel: 'PRACTITIONER NAME' },
+    // { endpoint: 'patient', controller: 'GetPatient', action: 'PatientByNIK', nameLabel: 'PATIENT NAME' },
+    // { endpoint: 'practitioner', controller: 'GetPractitioner', action: 'PractitionerByNIK', nameLabel: 'PRACTITIONER NAME' },
+    { endpoint: 'encounterrj', controller: 'PostEncounter', action: 'EncounterRJ', nameLabel: 'POST ENCOUNTER' },
 ].map(job => ({ ...job, running: false, nextJobAt: null, lines: [] }));
 
 const timestamp = new Intl.DateTimeFormat('sv-SE', {
@@ -27,7 +28,7 @@ const timestamp = new Intl.DateTimeFormat('sv-SE', {
 
 const serviceWidths = [21, 9, 15, 20, 24];
 const detailWidths  = [21, 18, 30, 16, 20];
-const colors        = { found: 32, not_found:  33 };
+const colors        = { found: 32, success: 32, not_found: 33 };
 
 function printLine(job, value) {
     const line = String(value);
@@ -78,11 +79,23 @@ async function runJob(job) {
 
 async function callService(job) {
     const { endpoint, controller, action, nameLabel } = job;
+    const isPerson = endpoint === 'patient' || endpoint === 'practitioner';
+    const widths = isPerson ? detailWidths : [21, 18, 30, 38];
+    function printDetail(result, color) {
+        const values = isPerson
+            ? [timestamp.format(new Date()), result.no_identitas ?? result.NO_KTP ?? '-',
+                (result.patient_name || '-').slice(0, widths[2] - 1),
+                result.satusehat_id ?? '-', result.status ?? '-', result.message]
+            : [timestamp.format(new Date()), result.episode_id ?? result.EPISODE_ID ?? '-',
+                result.resource_type ?? result.RESOURCE_TYPE ?? '-',
+                result.satusehat_id ?? result.SATUSEHAT_ID ?? '-', result.message];
+        printRow(job, values, widths, color);
+    }
     const url = baseUrl.replace(/\/+$/, '') + '/' + endpoint.replace(/^\/+/, '');
     
     printServiceHeader(job, 'POST', controller, action + '()');
     printLine(job, '\n' + '*'.repeat(150));
-    printRow(job, ['TIMESTAMP', 'NO IDENTITAS', nameLabel, 'SATUSEHAT ID', 'STATUS', 'MESSAGE'], detailWidths, 36);
+    printRow(job, isPerson ? ['TIMESTAMP', 'NO IDENTITAS', nameLabel, 'SATUSEHAT ID', 'STATUS', 'MESSAGE'] : ['TIMESTAMP', 'EPISODE ID', 'RESOURCE TYPE', 'RESOURCE ID', 'MESSAGE'], widths, 36);
     printLine(job, '*'.repeat(150));
 
     try {
@@ -94,7 +107,7 @@ async function callService(job) {
 
         if (!response.ok) {
             await response.body?.cancel();
-            printRow(job, [timestamp.format(new Date()), '-', '-', '-', 'HTTP ' + response.status, `Pemanggilan ${action} gagal dengan HTTP ${response.status}.`], detailWidths, 31);
+            printDetail({ status: 'HTTP ' + response.status, message: `Pemanggilan ${action} gagal dengan HTTP ${response.status}.` }, 31);
             return;
         }
 
@@ -109,21 +122,18 @@ async function callService(job) {
         }
 
         if (report.results.length === 0 && typeof report.message === 'string') {
-            printRow(job, [timestamp.format(new Date()), '-', '-', '-', '-', report.message], detailWidths, 33);
+            printDetail({ message: report.message }, 33);
         }
 
         for (const result of report.results) {
-            printRow(job, [
-                timestamp.format(new Date()),
-                result.no_identitas ?? result.NO_KTP ?? '-',
-                (result.patient_name || '-').slice(0, detailWidths[2] - 1),
-                result.satusehat_id ?? '-',
-                result.status ?? '-',
-                result.message,
-            ], detailWidths, colors[String(result.status ?? '').toLowerCase().replace(/ /g, '_')] ?? 31);
+            const status = String(result.status ?? '');
+            const color = /^2\d{2}(?:\s|$)/.test(status)
+                ? 32
+                : colors[status.toLowerCase().replace(/ /g, '_')] ?? 31;
+            printDetail(result, color);
         }
     } catch (error) {
-        printRow(job, [timestamp.format(new Date()), '-', '-', '-', 'ERROR', error.message], detailWidths, 31);
+        printDetail({ status: 'ERROR', message: error.message }, 31);
     } finally {
         printLine(job, '*'.repeat(150));
         const separator = '/'.repeat(150);

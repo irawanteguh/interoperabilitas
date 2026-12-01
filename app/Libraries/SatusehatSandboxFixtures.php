@@ -8,23 +8,9 @@ class SatusehatSandboxFixtures
 {
     public static function getRandomPatient(): array
     {
-        $patients = self::getPatients();
-
-        return $patients[array_rand($patients)];
-    }
-    
-    public static function getRandomPractitioner(): array
-    {
-        $pratitioner = self::getPractitioner();
-
-        return $pratitioner[array_rand($pratitioner)];
-    }
-
-    public static function getPatients(): array
-    {
         self::requireDevelopment();
 
-        return [
+        $patients = [
             ['nik' => '9271060312000001', 'nama' => 'Ardianto Putra', 'gender' => 'male', 'birthDate' => '1992-01-09', 'ihs' => 'P02478375538'],
             ['nik' => '9204014804000002', 'nama' => 'Claudia Sintia', 'gender' => 'female', 'birthDate' => '1989-11-03', 'ihs' => 'P03647103112'],
             ['nik' => '9104224509000003', 'nama' => 'Elizabeth Dior', 'gender' => 'female', 'birthDate' => '1993-09-05', 'ihs' => 'P00805884304'],
@@ -36,9 +22,10 @@ class SatusehatSandboxFixtures
             ['nik' => '9201076407000009', 'nama' => 'Nancy Wang Test', 'gender' => 'female', 'birthDate' => '1955-10-10', 'ihs' => 'P01058967035'],
             ['nik' => '9210060207000010', 'nama' => 'Syarif Muhammad', 'gender' => 'male', 'birthDate' => '1988-11-02', 'ihs' => 'P02428473601'],
         ];
+        return $patients[array_rand($patients)];
     }
 
-    public static function getPractitioner(): array
+    public static function getRandomPractitioner(): array
     {
         self::requireDevelopment();
 
@@ -65,3 +52,4 @@ class SatusehatSandboxFixtures
         }
     }
 }
+

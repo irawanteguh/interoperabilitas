@@ -6,5 +6,11 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->get('/', 'Home::index');
-$routes->post('restapi/satusehat/practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK', ['filter' => 'satusehatToken',]);
-$routes->post('restapi/satusehat/patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK', ['filter' => 'satusehatToken',]);
+
+$routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
+
+    $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
+    $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
+    $routes->post('encounterrj', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRJ');
+
+});

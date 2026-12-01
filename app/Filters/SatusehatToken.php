@@ -12,8 +12,13 @@ class SatusehatToken implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         $token = env('SATUSEHAT_TOKEN');
+        $authorization = trim($request->getHeaderLine('Authorization'));
+        $providedToken = '';
+        if (preg_match('/\ABearer\s+(\S+)\z/i', $authorization, $matches)) {
+            $providedToken = $matches[1];
+        }
 
-        if (is_string($token) && $token !== '' && hash_equals('Bearer ' . $token, $request->getHeaderLine('Authorization'))) {
+        if (is_string($token) && trim($token) !== '' && hash_equals(trim($token), $providedToken)) {
             return null;
         }
 
@@ -21,7 +26,9 @@ class SatusehatToken implements FilterInterface
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('WWW-Authenticate', 'Bearer')
             ->setStatusCode(401)
-            ->setJSON(['message' => 'Token layanan SATUSEHAT tidak valid.']);
+            ->setJSON(['message' => $authorization === ''
+                ? 'Header Authorization belum diterima. Gunakan Bearer Token di Postman.'
+                : 'Token layanan SATUSEHAT tidak cocok. Gunakan nilai SATUSEHAT_TOKEN dari .env.']);
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
