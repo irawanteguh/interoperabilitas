@@ -8,9 +8,12 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Home::index');
 
 $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
+    $routes->post('eoc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
 
     $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
     $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
     $routes->post('encounterrj', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRJ');
+    $routes->post('encounterigd', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterIGD');
+    $routes->post('eocanc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
 
 });

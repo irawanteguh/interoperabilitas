@@ -45,12 +45,14 @@ proses worker yang berjalan terus-menerus agar membaca konfigurasi terbaru.
 
 #### Pemicu sinkronisasi pasien
 
-Runner `nodejs/service.js` memanggil `POST /restapi/satusehat/patient`
+Runner terpisah memakai fungsi bersama di `nodejs/lib/service.js`. Patient, Practitioner, dan Encounter masing-masing berjalan dalam proses sendiri. Setiap runner berjalan lagi satu menit setelah job selesai. Runner Patient memanggil `POST /restapi/satusehat/patient`
 tanpa body saat dimulai dan setiap dua menit. Dari direktori utama proyek, jalankan dengan Node.js
 yang mendukung `process.loadEnvFile` (Node.js 20.12+ atau 21.7+):
 
 ```powershell
-node nodejs/service.js
+node nodejs/patient.js
+node nodejs/practitioner.js
+node nodejs/encounter.js
 ```
 
 Runner dan CodeIgniter memakai `SATUSEHAT_TOKEN` dari `.env`. Atur
@@ -96,3 +98,4 @@ Additionally, make sure that the following extensions are enabled in your PHP:
 - [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
 - [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
 # interoperabilitas
+

@@ -28,7 +28,7 @@ class GetPractitioner extends BaseController
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
-                'message' => 'Tidak ada pasien yang perlu diproses.',
+                'message' => 'Tidak ada Nakes yang perlu diproses.',
                 'results' => [],
             ]);
         }

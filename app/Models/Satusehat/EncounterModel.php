@@ -196,4 +196,111 @@ class EncounterModel extends Model
         return $this->db->query($query, [$env])->getResult();
     }
 
+    public function kunjunganigd(string $env = 'development'): array
+    {
+        $query = <<<'SQL'
+            SELECT
+                A.PASIEN_ID,
+                A.EPISODE_ID,
+                A.POLI_ID,
+                SR01_GET_DOKTERID_IGD_AKHIR(A.EPISODE_ID)DOKTER_ID,
+                TO_CHAR(A.TGL_MASUK - INTERVAL '7' HOUR,'YYYY-MM-DD')||'T'||TO_CHAR(TGL_MASUK - INTERVAL '7' HOUR,'HH24:MI:SS')||'+00:00' PERIODSTART,
+
+                D.CONDITION,
+
+                TO_CHAR(
+                    GREATEST(
+                        A.TGL_KELUAR,
+                        NVL(A.LAST_UPDATED_DATE, A.TGL_KELUAR)
+                    ) - INTERVAL '7' HOUR,
+                    'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
+                ) AS FINISH,
+
+                P.SATUSEHAT_ID AS PATIENTID,
+                P.INT_PASIEN_ID AS PATIENTMR,
+                P.NAMA AS PATIENTNAME,
+
+                L.SATUSEHAT_ID AS LOCATIONID,
+                L.NAME AS LOCATIONNAME,
+
+                U.IHS_ID AS PRACTITIONERID,
+                UPPER(U.NAMA) AS PRACTITIONERNAME
+
+            FROM SR01_KEU_EPISODE A
+
+            JOIN SR01_GEN_PASIEN_MS P
+                ON P.PASIEN_ID = A.PASIEN_ID
+                AND P.LOKASI_ID = A.LOKASI_ID
+                AND P.AKTIF = '1'
+                AND P.ACC_SATUSEHAT = 'Y'
+                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
+                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
+                AND A.TGL_MASUK >= TRUNC(P.SATUSEHAT_DATE)
+
+            JOIN SR01_SATUSEHAT_LOCATION L
+                ON L.VALUE = A.POLI_ID
+                AND L.LOKASI_ID = A.LOKASI_ID
+                AND L.AKTIF = '1'
+                AND L.STATUS = 'active'
+
+            JOIN SR01_GEN_USER_DATA U
+                ON U.DOKTER_ID = SR01_GET_DOKTERID_IGD_AKHIR(A.EPISODE_ID)
+                AND U.LOKASI_ID = A.LOKASI_ID
+                AND U.AKTIF = '1'
+                AND U.IHS_ID <> 'NOT FOUND'
+
+            JOIN (
+                SELECT DISTINCT EPISODE_ID
+                FROM SR01_RESUME_MEDIS
+                WHERE LOKASI_ID = '001'
+                    AND AKTIF IN ('1', '2')
+                    AND APPROVE_DR = 'Y'
+                    AND IS_CASEMIX = 'Y'
+            ) RM ON RM.EPISODE_ID = A.EPISODE_ID
+
+            JOIN (
+                SELECT
+                    EPISODE_ID,
+                    LISTAGG(
+                        ICD10_ID || ';' || DIAGNOSA,
+                        '|'
+                    ) WITHIN GROUP (
+                        ORDER BY JENIS ASC, DIAGNOSA ASC
+                    ) AS CONDITION
+                FROM SR01_RM_RESUME_ICD10
+                WHERE LOKASI_ID = '001'
+                    AND AKTIF = '1'
+                    AND JNS_R = 'F'
+                    AND TIPE = 'IDRG'
+                    AND ICD10_ID NOT IN (
+                        SELECT KODE
+                        FROM SR01_SATUSEHAT_ICD_EXCLUDE
+                    )
+                GROUP BY EPISODE_ID
+            ) D ON D.EPISODE_ID = A.EPISODE_ID
+
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.JENIS_EPISODE = 'O'
+                AND A.STATUS_EPISODE = '55'
+                AND A.POLI_ID = 'UGD01'
+
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM SR01_SATUSEHAT_TRANS_ENCOUNTER E
+                    WHERE E.LOKASI_ID = A.LOKASI_ID
+                        AND E.PASIEN_ID = A.PASIEN_ID
+                        AND E.EPISODE_ID = A.EPISODE_ID
+                        AND E.AKTIF = '1'
+                        AND E.JENIS = '2'
+                        AND E.ENVIRONMENT = ?
+                )
+
+            ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
+            FETCH FIRST 10 ROWS ONLY
+        SQL;
+
+        return $this->db->query($query, [$env])->getResult();
+    }
+
 }
