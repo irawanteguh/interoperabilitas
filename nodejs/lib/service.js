@@ -98,7 +98,7 @@ function startService(configuration) {
         const { endpoint, controller, action, nameLabel } = job;
         const isPerson = endpoint === 'patient' || endpoint === 'practitioner';
         const isEoc = controller === 'GetEoc';
-        const widths = isPerson ? [19, 16, 24, 16, 16] : [19, 16, 14, 36];
+        const widths = isPerson ? [19, 16, 24, 16, 16] : [19, 16, 24, 36];
         function printDetail(result, color) {
             const values = isPerson
                 ? [timestamp.format(new Date()), result.no_identitas ?? result.NO_KTP ?? '-',
