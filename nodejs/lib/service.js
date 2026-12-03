@@ -82,15 +82,16 @@ function startService(configuration) {
         if (job.running) return;
         
         job.running = true;
+        job.retryDelayMs = intervalMs;
         job.lines   = [];
         
         try {
             await callService(job);
         } finally {
             job.running = false;
-            job.nextJobAt = Date.now() + intervalMs;
+            job.nextJobAt = Date.now() + job.retryDelayMs;
             render();
-            setTimeout(() => runJob(job), intervalMs);
+            setTimeout(() => runJob(job), job.retryDelayMs);
         }
     }
 
@@ -122,6 +123,15 @@ function startService(configuration) {
                 headers : {Accept: 'application/json',Authorization: `Bearer ${token}`,},
                 redirect: 'error',
             });
+            const retryAfter = response.headers.get('Retry-After');
+            if (retryAfter) {
+                const retryMs = /^\d+$/.test(retryAfter)
+                    ? Number(retryAfter) * 1000
+                    : Date.parse(retryAfter) - Date.now();
+                if (Number.isFinite(retryMs) && retryMs > 0) {
+                    job.retryDelayMs = Math.max(intervalMs, Math.min(retryMs, 2_147_483_647));
+                }
+            }
 
             if (!response.ok) {
                 await response.body?.cancel();

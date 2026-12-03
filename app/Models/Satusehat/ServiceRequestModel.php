@@ -47,11 +47,7 @@ class ServiceRequestModel extends Model
 
                 -- Practitioner Radiology
                 UR.IHS_ID AS PRACTITIONERRADID,
-                UPPER(UR.NAMA) AS PRACTITIONERRADNAME,
-
-                -- Location
-                LC.SATUSEHAT_ID AS LOCATIONID,
-                LC.NAME AS LOCATIONNAME
+                UPPER(UR.NAMA) AS PRACTITIONERRADNAME
 
             FROM WEB_CO_RAD_DT A
 
@@ -81,38 +77,32 @@ class ServiceRequestModel extends Model
             AND M.AKTIF = '1'
             AND M.LAYAN_ID = A.TEST_ID
 
-            LEFT JOIN SR01_SATUSEHAT_LOINC L
+            JOIN SR01_SATUSEHAT_LOINC L
                 ON L.LOKASI_ID = '001'
             AND L.AKTIF = '1'
             AND L.RS_ID = M.LOINC_ID
 
-            LEFT JOIN SR01_KEU_LAYAN_MS K
+            JOIN SR01_KEU_LAYAN_MS K
                 ON K.LOKASI_ID = '001'
             AND K.AKTIF = '1'
             AND K.LAYAN_ID = A.TEST_ID
 
-            LEFT JOIN SR01_WORKLIST_RAD_DT W
+            JOIN SR01_WORKLIST_RAD_DT W
                 ON W.LOKASI_ID = '001'
             AND W.AKTIF = '1'
             AND W.EPISODE_ID = A.EPISODE_ID
             AND W.TRANS_CO = A.TRANS_CO
             AND W.TEST_ID = A.TEST_ID
 
-            LEFT JOIN RAD_MANAGER.RIS_OUT R
+            JOIN RAD_MANAGER.RIS_OUT R
                 ON R.NO_RONTGEN = W.TRANS_RAD
 
-            LEFT JOIN SR01_MED_DOKTER_MS D
+            JOIN SR01_MED_DOKTER_MS D
                 ON D.DOKTER_ID = R.KODE_RADIOLOG
 
-            LEFT JOIN SR01_GEN_USER_DATA UR
+            JOIN SR01_GEN_USER_DATA UR
                 ON UR.LOKASI_ID = '001'
             AND UR.DOKTER_ID = D.DOKTER_ID_RAD
-
-            LEFT JOIN SR01_SATUSEHAT_LOCATION LC
-                ON LC.LOKASI_ID = '001'
-            AND LC.AKTIF = '1'
-            AND LC.STATUS = 'active'
-            AND LC.VALUE = S.POLI_ID
 
             WHERE A.SHOW_ITEM = '1'
 
@@ -140,7 +130,7 @@ class ServiceRequestModel extends Model
                 AND E.ENVIRONMENT = ?
             )
 
-            ORDER BY A.CREATED_DATE ASC
+            ORDER BY A.CREATED_DATE DESC
             FETCH FIRST 10 ROWS ONLY
         SQL;
 

@@ -54,16 +54,20 @@ class PostServiceRequest extends BaseController
                 $data['patient']['name']      = $patient->PATIENTNAME;
                 $data['practitioner']['id']   = $patient->PRACTITIONERID;
                 $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
-                $data['location']['id']       = $patient->LOCATIONID;
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['performer']['id']      = $patient->PRACTITIONERRADID;
+                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
+                // $data['location']['id']       = $patient->LOCATIONID;
+                // $data['location']['name']     = $patient->LOCATIONNAME;
             } else {
                 $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
                 $data['patient']['mr']        = '123456';
                 $data['patient']['name']      = $patient->PATIENTNAME;
                 $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
                 $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
-                $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['performer']['id']      = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
+                // $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
+                // $data['location']['name']     = $patient->LOCATIONNAME;
             }
 
             $identifier = $patient->TRANS_CO . '-' . $patient->TEST_ID;
@@ -113,8 +117,8 @@ class PostServiceRequest extends BaseController
             ];
             $body['performer'] = [
                 [
-                    'reference' => 'Practitioner/' . $data['practitioner']['id'],
-                    'display' => $data['practitioner']['name'],
+                    'reference' => 'Practitioner/' . $data['performer']['id'],
+                    'display' => $data['performer']['name'],
                 ],
             ];
             if (!empty($patient->CATATAN)) {

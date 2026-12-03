@@ -10,6 +10,7 @@ class ResourceLogModel extends Model
         'Encounter' => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
         'Condition' => 'SR01_SATUSEHAT_TRANS_CONDITION',
         'ServiceRequest' => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
+        'Procedure' => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
     ];
 
     public function saveResource(object $patient, array $payload, object $resource, int $status, string $environment, string $jenis = '1'): bool
@@ -78,7 +79,7 @@ class ResourceLogModel extends Model
                 'AKTIF'         => '1',
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
-            if ($type === 'ServiceRequest') {
+            if (in_array($type, ['ServiceRequest', 'Procedure'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
                 $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;

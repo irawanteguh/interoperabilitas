@@ -9,6 +9,7 @@ $routes->get('/', 'Home::index');
 
 $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
     $routes->post('eoc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
+    $routes->post('procedurerad', 'Restapi\Satusehat\Procedure\PostProcedure::ProcedureRAD');
 
     $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
     $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
