@@ -764,8 +764,9 @@ class PostEncounter extends BaseController
                         ]];
                     }
 
-                    $saved = $this->resourceLogModel->saveBundle($patient, $payload, $entries, env('CI_ENVIRONMENT'), '1');
+                    $saved = $this->resourceLogModel->saveBundle($patient, $payload, $entries, env('CI_ENVIRONMENT'), '2');
             
+
                     foreach ($resources as $resource) {
                         $result = [];
                         
@@ -802,7 +803,7 @@ class PostEncounter extends BaseController
                 continue;
             }
 
-            $this->resourceLogModel->saveBundle($patient, $body, $entries, env('CI_ENVIRONMENT'), '1');
+            $this->resourceLogModel->saveBundle($patient, $body, $entries, env('CI_ENVIRONMENT'), '2');
 
             foreach ($entries as $entry) {
                 $result           = [];

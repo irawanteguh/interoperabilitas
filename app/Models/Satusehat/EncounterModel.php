@@ -189,6 +189,15 @@ class EncounterModel extends Model
                         AND E.ENVIRONMENT = ?
                 )
 
+                AND EXISTS (
+                    SELECT 1
+                    FROM WEB_CO_RAD_DT E
+                    WHERE E.PASIEN_ID = A.PASIEN_ID
+                        AND E.EPISODE_ID = A.EPISODE_ID
+                        AND E.SHOW_ITEM = '1'
+                        AND E.TEST_ID = 'RAD010'
+                )
+
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;

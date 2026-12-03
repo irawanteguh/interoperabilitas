@@ -23,12 +23,11 @@ function startService(configuration) {
         timeZone : 'Asia/Jakarta',
     });
 
-    const colors        = { found: 32, success: 32, not_found: 33 };
+    const colors     = { found: 32, success: 32, not_found: 33 };
     const panelWidth = Math.max(40, (process.stdout.columns || 150) - 2);
 
     function paint(text, color) {
-        return process.stdout.isTTY && !process.env.NO_COLOR
-            ? `\x1b[${color}m${text}\x1b[0m` : text;
+        return process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${color}m${text}\x1b[0m` : text;
     }
 
     function printLine(job, value) {
@@ -41,8 +40,9 @@ function startService(configuration) {
     function printRow(job, values, widths, color) {
         const available = panelWidth - (values.length - 1) * 3;
         const preferred = widths.reduce((sum, width) => sum + width, 0);
-        const scale = Math.min(1, Math.max(0.1, (available - 24) / preferred));
-        const sizes = widths.map(width => Math.max(3, Math.floor(width * scale)));
+        const scale     = Math.min(1, Math.max(0.1, (available - 8) / preferred));
+        const sizes     = widths.map(width           => Math.max(3, Math.floor(width * scale)));
+
         sizes.push(Math.max(3, available - sizes.reduce((sum, width) => sum + width, 0)));
         const cells = values.map((value, index) => {
             const characters = Array.from(String(value ?? '-').replace(/[\x00-\x1f\x7f-\x9f]/g, ' '));

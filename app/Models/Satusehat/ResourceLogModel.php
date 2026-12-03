@@ -9,7 +9,27 @@ class ResourceLogModel extends Model
     private const TABLES = [
         'Encounter' => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
         'Condition' => 'SR01_SATUSEHAT_TRANS_CONDITION',
+        'ServiceRequest' => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
     ];
+
+    public function saveResource(object $patient, array $payload, object $resource, int $status, string $environment, string $jenis = '1'): bool
+    {
+        $reasons = [200 => 'OK', 201 => 'Created', 202 => 'Accepted', 204 => 'No Content'];
+        $statusText = (string) $status;
+        if (isset($reasons[$status])) {
+            $statusText .= ' ' . $reasons[$status];
+        }
+
+        $entries = [(object) ['response' => (object) [
+            'resourceType' => $resource->resourceType ?? null,
+            'resourceID' => $resource->id ?? null,
+            'status' => $statusText,
+            'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
+            'lastModified' => $resource->meta->lastUpdated ?? null,
+        ]]];
+
+        return $this->saveBundle($patient, ['entry' => [['resource' => $payload]]], $entries, $environment, $jenis);
+    }
 
     public function saveBundle(object $patient, array $payload, array $entries, string $environment, string $jenis = '1'): bool
     {
@@ -58,6 +78,17 @@ class ResourceLogModel extends Model
                 'AKTIF'         => '1',
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
+            if ($type === 'ServiceRequest') {
+                $logIndex = count($logs) - 1;
+                unset($logs[$logIndex]['LOCATION']);
+                $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
+                $reference = $resource['encounter']['reference'] ?? '';
+                if (!preg_match('~\AEncounter/([A-Za-z0-9.-]{1,64})\z~', $reference, $matches)) {
+                    return false;
+                }
+                $logs[$logIndex]['ENCOUNTER_ID'] = $matches[1];
+                $encounterId = $matches[1];
+            }
         }
         if ($encounterId === null) {
             return false;
@@ -69,7 +100,7 @@ class ResourceLogModel extends Model
             $table = self::TABLES[$log['RESOURCE_TYPE']];
 
             if ($log['RESOURCE_TYPE'] != 'Encounter') {
-                $log['ENCOUNTER_ID'] = $encounterId;
+                $log['ENCOUNTER_ID'] = $log['ENCOUNTER_ID'] ?? $encounterId;
             }
             unset($log['RESOURCE_TYPE']);
 
