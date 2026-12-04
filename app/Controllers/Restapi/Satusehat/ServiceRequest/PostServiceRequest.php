@@ -143,12 +143,12 @@ class PostServiceRequest extends BaseController
             $body['occurrenceDateTime'] = $listdata->TGLORDER;
             $body['authoredOn'] = $listdata->TGLORDER;
             $body['requester'] = [
-                'reference' => 'Practitioner/' . '10001354453',
+                'reference' => 'Practitioner/' . $data['practitioner']['id'],
                 'display' => $data['practitioner']['name'],
             ];
             $body['performer'] = [
                 [
-                    'reference' => 'Practitioner/' . '10006926841',
+                    'reference' => 'Practitioner/' . $data['performer']['id'],
                     'display' => $data['performer']['name'],
                 ],
             ];
