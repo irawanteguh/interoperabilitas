@@ -17,18 +17,21 @@ class CompositionModel extends Model
                 E.RESOURCE_ID AS ENCOUNTER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER E
 
-            JOIN SR01_GEN_PASIEN_MS P
-                ON P.PASIEN_ID = E.PASIEN_ID
-                AND P.LOKASI_ID = E.LOKASI_ID
-                AND P.AKTIF = '1'
-                AND P.ACC_SATUSEHAT = 'Y'
-                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
-
             WHERE E.LOKASI_ID = '001'
                 AND E.AKTIF = '1'
                 AND E.JENIS = '1'
                 AND E.ENVIRONMENT = ?
                 AND E.RESOURCE_ID IS NOT NULL
+
+                AND EXISTS (
+                    SELECT 1
+                    FROM SR01_GEN_PASIEN_MS P
+                    WHERE P.PASIEN_ID = E.PASIEN_ID
+                        AND P.LOKASI_ID = E.LOKASI_ID
+                        AND P.AKTIF = '1'
+                        AND P.ACC_SATUSEHAT = 'Y'
+                        AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
+                )
 
                 AND EXISTS (
                     SELECT 1

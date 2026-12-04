@@ -54,7 +54,8 @@ class PostComposition extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
-            $encounterResponse = $this->satusehatClient->get('Encounter/' . $listdata->ENCOUNTER_ID);
+            $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
+            $encounterResponse = $this->satusehatClient->get($encounterReference);
             $encounterStatus = $encounterResponse->getStatusCode();
 
             if ($encounterStatus === 429) {
@@ -122,7 +123,7 @@ class PostComposition extends BaseController
                 'reference' => 'Organization/' . $this->organizationId,
             ];
             $body['encounter'] = [
-                'reference' => 'Encounter/' . $listdata->ENCOUNTER_ID,
+                'reference' => $encounterReference,
             ];
 
             $response = $this->satusehatClient->post('Composition', $body);
@@ -159,7 +160,6 @@ class PostComposition extends BaseController
                 }
             }
 
-            $recovered = false;
             if ($isDuplicate) {
                 [$lookup, $existing] = $this->resourceRecovery->findComposition($listdata->ENCOUNTER_ID, $body);
                 $lookupStatus = $lookup->getStatusCode();
@@ -178,7 +178,6 @@ class PostComposition extends BaseController
 
                 $resource = $existing;
                 $responsecode = $lookupStatus;
-                $recovered = true;
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'Composition' || empty($resource->id)) {
@@ -200,7 +199,7 @@ class PostComposition extends BaseController
 
             $result['status']          = $saved ? 'Success' : 'Log Failed';
             $result['message']         = $saved ? 'Composition berhasil dikirim dan log tersimpan.' : 'Composition sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
-            if ($recovered) {
+            if ($isDuplicate) {
                 $result['message'] = $saved ? 'Composition yang sudah ada di SATUSEHAT berhasil dicatat di log.' : 'Composition yang sudah ada ditemukan, tetapi log gagal disimpan.';
             }
             $result['upstream_status'] = $responsecode;
