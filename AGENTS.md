@@ -192,6 +192,58 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 - Jika pencarian mengembalikan HTTP `429`, ikuti aturan penghentian batch dan `Retry-After`. Jika hasil pencarian belum lengkap atau ambigu, tambahkan hasil `Check Failed` ke `$batchResults` dan lanjutkan ke item berikutnya.
 - Setelah resource yang cocok ditemukan, simpan ID dan metadata dari SATUSEHAT melalui `saveResource()` atau `saveBundle()` sesuai jenis pengiriman. Kembalikan `Success` jika log berhasil disimpan atau `Log Failed` jika gagal. Jangan lakukan POST ulang untuk item yang sudah dipulihkan.
 
+### Contoh penanganan error ServiceRequest
+
+Letakkan blok ini di dalam foreach setelah penanganan HTTP 429 dari POST dan blok DEBUG, sebelum penyimpanan log. Setelah pencarian duplikat berhasil, gunakan resource yang ditemukan dan kode HTTP pencarian untuk validasi serta penyimpanan log.
+
+```php
+$issues = $resource->issue ?? [];
+$messages = [];
+$isDuplicate = false;
+if (($resource->resourceType ?? null) === 'OperationOutcome') {
+    foreach (is_array($issues) ? $issues : [] as $issue) {
+        $text = $issue->details->text ?? $issue->code ?? '';
+        $diagnostics = $issue->diagnostics ?? '';
+        $detail = trim($text . ' ' . $diagnostics);
+        if ($detail !== '') {
+            $messages[] = $detail;
+        }
+
+        if (($issue->code ?? null) === 'duplicate' || ($responsecode === 400 && strpos($detail, 'RuleNumber: 20002') !== false)) {
+            $isDuplicate = true;
+        }
+    }
+}
+
+if ($isDuplicate) {
+    [$lookup, $existing] = $this->resourceRecovery->findServiceRequest($body);
+    $lookupStatus = $lookup->getStatusCode();
+    if ($lookupStatus === 429) {
+        $this->setRateLimitResult($lookup, $result);
+        $batchResults[] = $result;
+        break;
+    }
+
+    if ($existing === null) {
+        $result['status']  = 'Check Failed';
+        $result['message'] = 'ServiceRequest belum ditemukan secara unik dengan Encounter, pasien, dan identifier yang sama. HTTP pencarian ' . $lookupStatus . '.';
+        $batchResults[] = $result;
+        continue;
+    }
+
+    $resource = $existing;
+    $responsecode = $lookupStatus;
+}
+
+if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'ServiceRequest' || empty($resource->id)) {
+    $detail = implode(' | ', $messages);
+    $result['status']  = 'Upstream Error';
+    $result['message'] = 'Pengiriman ServiceRequest gagal. HTTP ' . $responsecode . '.' . ($detail !== '' ? ' ' . substr($detail, 0, 150) : '');
+    $batchResults[] = $result;
+    continue;
+}
+```
+
 ## Penyimpanan log resource
 
 - Setelah respons pembuatan resource lolos validasi, panggil `$this->resourceLogModel->saveResource()` dengan data item, payload, resource yang dikembalikan upstream, kode HTTP, `$this->environment`, dan nilai `jenis` yang sesuai dengan layanan.
