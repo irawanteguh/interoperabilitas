@@ -11,6 +11,7 @@ class ResourceLogModel extends Model
         'Condition' => 'SR01_SATUSEHAT_TRANS_CONDITION',
         'ServiceRequest' => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
         'Procedure' => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
+        'DiagnosticReport' => 'SR01_SATUSEHAT_TRANS_DIAGNOSTICREPORT',
     ];
 
     public function saveResource(object $patient, array $payload, object $resource, int $status, string $environment, string $jenis = '1'): bool
@@ -66,7 +67,6 @@ class ResourceLogModel extends Model
                 'PASIEN_ID'     => $patient->PASIEN_ID,
                 'EPISODE_ID'    => $patient->EPISODE_ID,
                 'IDENTIFIER'    => $resource['identifier'][0]['value'] ?? $patient->EPISODE_ID,
-                'POLI_ID'       => $patient->POLI_ID ?? null,
                 'DOKTER_ID'     => $patient->DOKTER_ID ?? null,
                 'LOCATION'      => $location,
                 'RESOURCE_ID'   => $id,
@@ -79,7 +79,7 @@ class ResourceLogModel extends Model
                 'AKTIF'         => '1',
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
-            if (in_array($type, ['ServiceRequest', 'Procedure'], true)) {
+            if (in_array($type, ['ServiceRequest', 'Procedure', 'DiagnosticReport'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
                 $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
@@ -100,7 +100,10 @@ class ResourceLogModel extends Model
 
             $table = self::TABLES[$log['RESOURCE_TYPE']];
 
-            if ($log['RESOURCE_TYPE'] != 'Encounter') {
+            if ($log['RESOURCE_TYPE'] === 'Encounter') {
+                $log['POLI_ID'] = $patient->POLI_ID ?? null;
+                $log['RUANGRWT_ID'] = $patient->RUANGRWT_ID ?? null;
+            } else {
                 $log['ENCOUNTER_ID'] = $log['ENCOUNTER_ID'] ?? $encounterId;
             }
             unset($log['RESOURCE_TYPE']);

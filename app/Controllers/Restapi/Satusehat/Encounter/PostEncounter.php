@@ -295,6 +295,15 @@ class PostEncounter extends BaseController
 
             $response     = $this->satusehatClient->postBundle($body);
             $responsecode = $response->getStatusCode();
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $result['episode_id'] = $patient->EPISODE_ID ?? null;
+                $result['resource_type'] = 'Encounter';
+                $result['satusehat_id'] = null;
+                $batchResults[] = $result;
+                break;
+            }
+
             $response     = json_decode($response->getBody());
             $entries      = $response->entry ?? [];
 
@@ -691,6 +700,15 @@ class PostEncounter extends BaseController
 
             $response     = $this->satusehatClient->postBundle($body);
             $responsecode = $response->getStatusCode();
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $result['episode_id'] = $patient->EPISODE_ID ?? null;
+                $result['resource_type'] = 'Encounter';
+                $result['satusehat_id'] = null;
+                $batchResults[] = $result;
+                break;
+            }
+
             $response     = json_decode($response->getBody());
             $entries      = $response->entry ?? [];
 

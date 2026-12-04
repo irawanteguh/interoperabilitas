@@ -42,6 +42,15 @@ class GetEoc extends BaseController
             ]);
 
             $responsecode = $response->getStatusCode();
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $result['ihs_id'] = $patient->SATUSEHAT_ID ?? null;
+                $result['resource_type'] = 'EpisodeOfCare';
+                $result['satusehat_id'] = null;
+                $batchResults[] = $result;
+                break;
+            }
+
             $response     = json_decode($response->getBody());
             $entries      = $response->entry ?? [];
 

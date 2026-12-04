@@ -22,7 +22,8 @@ class SatusehatClient
         $this->http = $http ?? Services::curlrequest([], null, null, false);
     }
 
-    private function getAccessToken(): string
+    /** @return string|ResponseInterface */
+    private function getAccessToken()
     {
         $requestedAt = time();
         if ($this->accessToken !== null && $requestedAt < $this->tokenExpiresAt) {
@@ -39,6 +40,9 @@ class SatusehatClient
         ]);
 
         $status = $response->getStatusCode();
+        if ($status === 429) {
+            return $response;
+        }
         if ($status < 200 || $status >= 300) {
             throw new RuntimeException('SATUSEHAT token request failed with HTTP ' . $status . '.', $status);
         }
@@ -80,11 +84,16 @@ class SatusehatClient
             throw new InvalidArgumentException('Payload harus memiliki resourceType Bundle.');
         }
 
+        $token = $this->getAccessToken();
+        if ($token instanceof ResponseInterface) {
+            return $token;
+        }
+
         return $this->request('POST', $this->config->bundleUrl, [
             'headers' => [
                 'Accept'        => 'application/json',
                 'Content-Type'  => 'application/json',
-                'Authorization' => 'Bearer ' . $this->getAccessToken(),
+                'Authorization' => 'Bearer ' . $token,
             ],
             'body' => json_encode($body, JSON_THROW_ON_ERROR),
         ]);
@@ -118,8 +127,13 @@ class SatusehatClient
             throw new InvalidArgumentException('Use a FHIR resource name or a resource name followed by its ID.');
         }
 
+        $token = $this->getAccessToken();
+        if ($token instanceof ResponseInterface) {
+            return $token;
+        }
+
         $options['headers']['Accept']        = 'application/json';
-        $options['headers']['Authorization'] = 'Bearer ' . $this->getAccessToken();
+        $options['headers']['Authorization'] = 'Bearer ' . $token;
         
         $response = $this->request($method, rtrim($this->config->fhirBaseUrl, '/') . '/' . $path, $options);
         if ($response->getStatusCode() === 401) {

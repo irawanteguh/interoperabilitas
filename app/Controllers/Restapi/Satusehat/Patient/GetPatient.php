@@ -60,6 +60,12 @@ class GetPatient extends BaseController
             
             $response = $this->satusehatClient->getPatientId($nikpatient);
             $status   = $response->getStatusCode();
+            if ($status === 429) {
+                $this->setRateLimitResult($response, $result);
+                $batchResults[] = $result;
+                break;
+            }
+
             $body     = json_decode($response->getBody());
             $total    = $body->total ?? null;
             $response = $body->entry ?? [];

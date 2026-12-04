@@ -111,13 +111,7 @@ class PostProcedure extends BaseController
             $response = $this->satusehatClient->post('Procedure', $body);
             $responsecode = $response->getStatusCode();
             if ($responsecode === 429) {
-                $retryAfter = $response->getHeaderLine('Retry-After');
-                $waitSeconds = ctype_digit($retryAfter) ? (int) $retryAfter : max(0, (strtotime($retryAfter) ?: time()) - time());
-                $waitSeconds = max(60, $waitSeconds);
-                $this->response->setHeader('Retry-After', (string) $waitSeconds);
-                $result['status'] = 'Rate Limited';
-                $result['message'] = 'Batas request tercapai. Batch dihentikan, tunggu ' . $waitSeconds . ' detik.';
-                $result['upstream_status'] = 429;
+                $this->setRateLimitResult($response, $result);
                 $result['episode_id'] = $patient->EPISODE_ID;
                 $result['resource_type'] = 'Procedure';
                 $result['satusehat_id'] = null;

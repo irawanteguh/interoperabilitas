@@ -56,8 +56,8 @@ class PostServiceRequest extends BaseController
                 $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
                 $data['performer']['id']      = $patient->PRACTITIONERRADID;
                 $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
-                // $data['location']['id']       = $patient->LOCATIONID;
-                // $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['location']['id']       = $patient->LOCATIONID;
+                $data['location']['name']     = $patient->LOCATIONNAME;
             } else {
                 $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
                 $data['patient']['mr']        = '123456';
@@ -66,8 +66,8 @@ class PostServiceRequest extends BaseController
                 $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
                 $data['performer']['id']      = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
                 $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
-                // $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
-                // $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
+                $data['location']['name']     = $patient->LOCATIONNAME;
             }
 
             $identifier = $patient->TRANS_CO . '-' . $patient->TEST_ID;
@@ -136,6 +136,15 @@ class PostServiceRequest extends BaseController
 
             $response = $this->satusehatClient->post('ServiceRequest', $body);
             $responsecode = $response->getStatusCode();
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $result['episode_id'] = $patient->EPISODE_ID ?? null;
+                $result['resource_type'] = 'ServiceRequest';
+                $result['satusehat_id'] = null;
+                $batchResults[] = $result;
+                break;
+            }
+
             $response     = json_decode($response->getBody());
 
             if (env('DEBUG', false) === true) {

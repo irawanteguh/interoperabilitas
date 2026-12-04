@@ -56,6 +56,19 @@ abstract class BaseController extends Controller
         // E.g.: $this->session = \Config\Services::session();
     }
 
+    protected function setRateLimitResult(ResponseInterface $response, array &$result): void
+    {
+        $retryAfter = $response->getHeaderLine('Retry-After');
+        $waitSeconds = ctype_digit($retryAfter)
+            ? (int) $retryAfter
+            : (strtotime($retryAfter) ?: time()) - time();
+        $waitSeconds = max(60, $waitSeconds);
+        $this->response->setHeader('Retry-After', (string) $waitSeconds);
+        $result['status'] = 'Rate Limited';
+        $result['message'] = 'Batas request tercapai. Batch dihentikan, tunggu ' . $waitSeconds . ' detik.';
+        $result['upstream_status'] = 429;
+    }
+
     protected function upstreamError(string $message, ?int $upstreamStatus = null): ResponseInterface
     {
         $status = 502;

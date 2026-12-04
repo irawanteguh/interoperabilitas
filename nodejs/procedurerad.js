@@ -3,9 +3,9 @@
 const { startService } = require('./lib/service');
 
 startService({
-    endpoint: 'procedurerad',
+    endpoint  : 'procedurerad',
     controller: 'PostProcedure',
-    action: 'ProcedureRAD',
-    nameLabel: 'PROCEDURE RAD',
+    action    : 'ProcedureRAD',
+    nameLabel : 'PROCEDURE RAD',
     intervalMs: 60_000,
 });

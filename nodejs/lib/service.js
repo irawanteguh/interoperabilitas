@@ -39,9 +39,14 @@ function startService(configuration) {
 
     function printRow(job, values, widths, color) {
         const available = panelWidth - (values.length - 1) * 3;
-        const preferred = widths.reduce((sum, width) => sum + width, 0);
-        const scale     = Math.min(1, Math.max(0.1, (available - 8) / preferred));
-        const sizes     = widths.map(width           => Math.max(3, Math.floor(width * scale)));
+        const [timestampWidth, ...detailWidths] = widths;
+        const messageWidth = 12;
+        const minimumDetailWidth = 3;
+        const minimumDetails = detailWidths.length * minimumDetailWidth;
+        const timestampSize = Math.min(timestampWidth, available - messageWidth - minimumDetails);
+        const preferred = detailWidths.reduce((sum, width) => sum + width, 0);
+        const scale = Math.min(1, (available - timestampSize - messageWidth - minimumDetails) / (preferred - minimumDetails));
+        const sizes = [timestampSize, ...detailWidths.map(width => minimumDetailWidth + Math.floor((width - minimumDetailWidth) * scale))];
 
         sizes.push(Math.max(3, available - sizes.reduce((sum, width) => sum + width, 0)));
         const cells = values.map((value, index) => {
