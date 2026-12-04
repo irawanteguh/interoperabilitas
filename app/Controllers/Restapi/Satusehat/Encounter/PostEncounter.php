@@ -5,7 +5,7 @@ namespace App\Controllers\Restapi\Satusehat\Encounter;
 use App\Controllers\BaseController;
 use App\Libraries\SatusehatClient;
 use App\Libraries\Uuid;
-use App\Libraries\EncounterRecovery;
+use App\Libraries\SatusehatResourceRecovery;
 use App\Libraries\SatusehatSandboxFixtures;
 use App\Models\Satusehat\EncounterModel;
 use App\Models\Satusehat\IcdExcludeModel;
@@ -333,7 +333,7 @@ class PostEncounter extends BaseController
                 }
 
                 if (($issue->code ?? null) === 'duplicate') {
-                    $recovery = new EncounterRecovery($this->satusehatClient);
+                    $recovery = new SatusehatResourceRecovery($this->satusehatClient);
                     $result = [];
 
                     $result['status']          = 'Check Failed';
@@ -738,7 +738,7 @@ class PostEncounter extends BaseController
                 }
 
                 if (($issue->code ?? null) === 'duplicate') {
-                    $recovery = new EncounterRecovery($this->satusehatClient);
+                    $recovery = new SatusehatResourceRecovery($this->satusehatClient);
                     $result = [];
 
                     $result['status']          = 'Check Failed';

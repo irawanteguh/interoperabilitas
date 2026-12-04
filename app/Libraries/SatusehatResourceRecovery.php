@@ -2,7 +2,7 @@
 
 namespace App\Libraries;
 
-class EncounterRecovery
+class SatusehatResourceRecovery
 {
     private SatusehatClient $client;
 
@@ -72,5 +72,34 @@ class EncounterRecovery
         }
 
         return $conditions;
+    }
+
+    /** @return array{0: \CodeIgniter\HTTP\ResponseInterface, 1: object|null} */
+    public function findComposition(string $encounterId, array $body): array
+    {
+        $response = $this->client->get('Composition', [
+            'encounter' => $encounterId,
+        ]);
+        $bundle = json_decode($response->getBody());
+
+        if ($response->getStatusCode() !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset') {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $matches = [];
+        foreach ($bundle->entry ?? [] as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'Composition' && is_string($resource->id ?? null) && $resource->id !== '' && ($resource->encounter->reference ?? null) === $body['encounter']['reference'] && ($resource->subject->reference ?? null) === $body['subject']['reference'] && ($resource->identifier->system ?? null) === $body['identifier']['system'] && ($resource->identifier->value ?? null) === $body['identifier']['value']) {
+                $matches[$resource->id] = $resource;
+            }
+        }
+
+        return [$response, count($matches) === 1 ? reset($matches) : null];
     }
 }

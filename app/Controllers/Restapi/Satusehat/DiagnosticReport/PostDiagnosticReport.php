@@ -4,7 +4,6 @@ namespace App\Controllers\Restapi\Satusehat\DiagnosticReport;
 
 use App\Controllers\BaseController;
 use App\Libraries\SatusehatClient;
-use App\Libraries\SatusehatSandboxFixtures;
 use App\Models\Satusehat\DiagnosticReportModel;
 use App\Models\Satusehat\ResourceLogModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -54,12 +53,33 @@ class PostDiagnosticReport extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            $observationReference = 'Observation/' . $listdata->OBSERVATION_ID;
             if (! $this->isDevelopment) {
-                $data['patient']['id']   = $listdata->PATIENT_ID;
-                $data['performer']['id'] = $listdata->PRACTITIONER_ID;
+                $data['patient']['reference']   = 'Patient/' . $listdata->PATIENT_ID;
+                $data['performer']['reference'] = 'Practitioner/' . $listdata->PRACTITIONER_ID;
             } else {
-                $data['patient']['id']   = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
-                $data['performer']['id'] = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+                $observationResponse = $this->satusehatClient->get($observationReference);
+                $observationStatus = $observationResponse->getStatusCode();
+
+                if ($observationStatus === 429) {
+                    $this->setRateLimitResult($observationResponse, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                $observation = json_decode($observationResponse->getBody());
+                $subject = $observation->subject->reference ?? '';
+                $performer = $observation->performer[0]->reference ?? '';
+                if ($observationStatus !== 200 || ($observation->resourceType ?? null) !== 'Observation' || ($observation->id ?? null) !== $listdata->OBSERVATION_ID || ($observation->encounter->reference ?? null) !== 'Encounter/' . $listdata->ENCOUNTER_ID || ($observation->basedOn[0]->reference ?? null) !== 'ServiceRequest/' . $listdata->SERVICE_REQUEST_ID || ! preg_match('~\APatient/[A-Za-z0-9.-]{1,64}\z~', $subject) || ! preg_match('~\APractitioner/[A-Za-z0-9.-]{1,64}\z~', $performer)) {
+                    $result['status']          = 'Upstream Error';
+                    $result['message']         = 'Referensi Observation sandbox tidak lengkap atau tidak cocok. HTTP ' . $observationStatus . '.';
+                    $result['upstream_status'] = $observationStatus;
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $data['patient']['reference']   = $subject;
+                $data['performer']['reference'] = $performer;
             }
 
             $conclusion = $listdata->CONCLUSION;
@@ -104,7 +124,7 @@ class PostDiagnosticReport extends BaseController
                 ],
             ];
             $body['subject'] = [
-                'reference' => 'Patient/' . $data['patient']['id'],
+                'reference' => $data['patient']['reference'],
             ];
             $body['encounter'] = [
                 'reference' => 'Encounter/' . $listdata->ENCOUNTER_ID,
@@ -113,7 +133,7 @@ class PostDiagnosticReport extends BaseController
             $body['issued'] = $listdata->ISSUED;
             $body['performer'] = [
                 [
-                    'reference' => 'Practitioner/' . $data['performer']['id'],
+                    'reference' => $data['performer']['reference'],
                 ],
                 [
                     'reference' => 'Organization/' . $this->organizationId,
@@ -122,6 +142,11 @@ class PostDiagnosticReport extends BaseController
             $body['basedOn'] = [
                 [
                     'reference' => 'ServiceRequest/' . $listdata->SERVICE_REQUEST_ID,
+                ],
+            ];
+            $body['result'] = [
+                [
+                    'reference' => $observationReference,
                 ],
             ];
             $body['conclusion'] = trim($conclusion);
@@ -139,7 +164,7 @@ class PostDiagnosticReport extends BaseController
             $result['upstream_status'] = $responsecode;
 
             if (env('DEBUG', false) === true) {
-                return $this->response->setJSON($body);
+                return $this->response->setJSON($resource);
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'DiagnosticReport' || empty($resource->id)) {

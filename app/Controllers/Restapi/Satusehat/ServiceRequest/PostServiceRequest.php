@@ -15,6 +15,7 @@ class PostServiceRequest extends BaseController
     private ServiceRequestModel $serviceRequestModel;
     private ResourceLogModel $resourceLogModel;
     private SatusehatClient $satusehatClient;
+    private string $environment;
     private bool $isDevelopment;
     private string $organizationId;
 
@@ -23,16 +24,15 @@ class PostServiceRequest extends BaseController
         $this->serviceRequestModel = new ServiceRequestModel();
         $this->resourceLogModel = new ResourceLogModel();
         $this->satusehatClient = new SatusehatClient();
-        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
+        $this->environment = env('CI_ENVIRONMENT');
+        $this->isDevelopment = $this->environment === 'development';
         $this->organizationId = (new Satusehat())->organizationId;
     }
 
     public function ServiceRequestRAD(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-
-        $environment  = env('CI_ENVIRONMENT');
-        $resultmodels = $this->serviceRequestModel->orderradiologi($environment);
+        $resultmodels = $this->serviceRequestModel->orderradiologi($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -43,40 +43,53 @@ class PostServiceRequest extends BaseController
 
         $batchResults = [];
 
-        foreach ($resultmodels as $patient) {
-            $result = [];
-            $body   = [];
-            $data   = [];
+        foreach ($resultmodels as $listdata) {
+            $result     = [];
+            $body       = [];
+            $data       = [];
+            $identifier = $listdata->TRANS_CO . '-' . $listdata->TEST_ID;
+
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
+            $result['resource_type']   = 'ServiceRequest';
+            $result['satusehat_id']    = null;
+            $result['upstream_status'] = null;
 
             if (! $this->isDevelopment) {
-                $data['patient']['id']        = $patient->PATIENTID;
-                $data['patient']['mr']        = $patient->PATIENTMR;
-                $data['patient']['name']      = $patient->PATIENTNAME;
-                $data['practitioner']['id']   = $patient->PRACTITIONERID;
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
-                $data['performer']['id']      = $patient->PRACTITIONERRADID;
-                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
-                $data['location']['id']       = $patient->LOCATIONID;
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['mr']        = $listdata->PATIENTMR;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['performer']['id']      = $listdata->PRACTITIONERRADID;
+                $data['performer']['name']    = $listdata->PRACTITIONERRADNAME;
             } else {
                 $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
                 $data['patient']['mr']        = '123456';
-                $data['patient']['name']      = $patient->PATIENTNAME;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
                 $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
                 $data['performer']['id']      = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
-                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
-                $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['performer']['name']    = $listdata->PRACTITIONERRADNAME;
             }
-
-            $identifier = $patient->TRANS_CO . '-' . $patient->TEST_ID;
 
             $body['resourceType'] = 'ServiceRequest';
             $body['identifier'] = [
                 [
                     'system' => 'http://sys-ids.kemkes.go.id/servicerequest/' . $this->organizationId,
                     'value' => $identifier,
+                ],
+                [
+                    'use' => 'usual',
+                    'type' => [
+                        'coding' => [
+                            [
+                                'system' => 'http://terminology.hl7.org/CodeSystem/v2-0203',
+                                'code' => 'ACSN',
+                            ],
+                        ],
+                    ],
+                    'system' => 'http://sys-ids.kemkes.go.id/acsn/' . $this->organizationId,
+                    'value' => (string) $listdata->TRANS_RAD,
                 ],
             ];
             $body['status'] = 'active';
@@ -97,20 +110,20 @@ class PostServiceRequest extends BaseController
                 'coding' => [
                     [
                         'system' => 'http://loinc.org',
-                        'code' => $patient->LOINCCODE,
-                        'display' => $patient->LOINCDESC,
+                        'code' => $listdata->LOINCCODE,
+                        'display' => $listdata->LOINCDESC,
                     ],
                 ],
-                'text' => $patient->NAMAPELAYANAN ?? $patient->LOINCDESC,
+                'text' => $listdata->NAMAPELAYANAN ?? $listdata->LOINCDESC,
             ];
             $body['subject'] = [
                 'reference' => 'Patient/' . $data['patient']['id'],
             ];
             $body['encounter'] = [
-                'reference' => 'Encounter/' . $patient->RESOURCE_ID,
+                'reference' => 'Encounter/' . $listdata->RESOURCE_ID,
             ];
-            $body['occurrenceDateTime'] = $patient->TGLORDER;
-            $body['authoredOn'] = $patient->TGLORDER;
+            $body['occurrenceDateTime'] = $listdata->TGLORDER;
+            $body['authoredOn'] = $listdata->TGLORDER;
             $body['requester'] = [
                 'reference' => 'Practitioner/' . $data['practitioner']['id'],
                 'display' => $data['practitioner']['name'],
@@ -121,62 +134,64 @@ class PostServiceRequest extends BaseController
                     'display' => $data['performer']['name'],
                 ],
             ];
-            if (!empty($patient->CATATAN)) {
+            if (! empty($listdata->CATATAN)) {
                 $body['reasonCode'] = [
                     [
-                        'text' => $patient->CATATAN,
+                        'text' => $listdata->CATATAN,
                     ],
                 ];
                 $body['note'] = [
                     [
-                        'text' => $patient->CATATAN,
+                        'text' => $listdata->CATATAN,
                     ],
                 ];
             }
 
             $response = $this->satusehatClient->post('ServiceRequest', $body);
             $responsecode = $response->getStatusCode();
+            $resource = json_decode($response->getBody());
+
             if ($responsecode === 429) {
                 $this->setRateLimitResult($response, $result);
-                $result['episode_id'] = $patient->EPISODE_ID ?? null;
-                $result['resource_type'] = 'ServiceRequest';
-                $result['satusehat_id'] = null;
                 $batchResults[] = $result;
                 break;
             }
 
-            $response     = json_decode($response->getBody());
+            $result['upstream_status'] = $responsecode;
 
             if (env('DEBUG', false) === true) {
-                return $this->response->setJSON($response);
+                return $this->response->setJSON($resource);
             }
 
-            $result['upstream_status'] = $responsecode;
-            $resource = $response;
-
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'ServiceRequest' || empty($resource->id)) {
-                $result['status']     = 'Upstream Error';
-                $result['episode_id'] = $patient->EPISODE_ID ?? null;
-                $result['resource_type'] = 'ServiceRequest';
-                $result['message']    = substr($resource->issue[0]->details->text ?? 'Pengiriman ServiceRequest gagal. HTTP ' . $responsecode, 0, 150);
-                
+                $detail = $resource->issue[0]->details->text ?? '';
+                $result['status']  = 'Upstream Error';
+                $result['message'] = 'Pengiriman ServiceRequest gagal. HTTP ' . $responsecode . '.' . ($detail !== '' ? ' ' . substr($detail, 0, 150) : '');
                 $batchResults[] = $result;
                 continue;
             }
 
-            $saved = $this->resourceLogModel->saveResource($patient, $body, $resource, $responsecode, env('CI_ENVIRONMENT'),'1');
+            $saved = $this->resourceLogModel->saveResource(
+                $listdata,
+                $body,
+                $resource,
+                $responsecode,
+                $this->environment,
+                '1'
+            );
 
-            $result['status']          = $saved ? 'Success'                                           : 'Log Failed';
-            $result['message']         = $saved ? 'ServiceRequest berhasil dikirim dan log tersimpan.': 'ServiceRequest sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+            $result['status']          = $saved ? 'Success' : 'Log Failed';
+            $result['message']         = $saved ? 'ServiceRequest berhasil dikirim dan log tersimpan.' : 'ServiceRequest sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
             $result['upstream_status'] = $responsecode;
-            $result['episode_id']      = $patient->EPISODE_ID ?? null;
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
             $result['resource_type']   = $resource->resourceType;
             $result['satusehat_id']    = $resource->id;
 
             $batchResults[] = $result;
         }
 
-        return $this->response->setJSON(['results' => $batchResults,]);
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
     }
 }
-

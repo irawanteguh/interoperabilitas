@@ -1,10 +1,26 @@
 # Standar hasil pemrosesan
 
+## Referensi integrasi SATUSEHAT
+
+- Saat membuat atau mengubah integrasi SATUSEHAT, rujuk modul yang sesuai dengan layanan untuk memeriksa alur pengiriman, field wajib, terminologi, dan referensi antar-resource FHIR. [Playbook SATUSEHAT Kementerian Kesehatan](https://satusehat.kemkes.go.id/platform/docs/id/playbook/)
+- Gunakan koleksi Postman di `public/assets/collection/` sebagai referensi lokal untuk contoh request, payload, dan respons sesuai layanan.
+
 ## Akses database
 
 - Agen hanya boleh menjalankan operasi baca pada database. Aturan ini berlaku untuk semua environment, termasuk lokal, development, testing, dan production.
 - Agen dilarang mengubah data, skema, hak akses, atau konfigurasi database, baik melalui SQL langsung, migration, seeder, skrip, maupun pemanggilan endpoint, job, atau pengujian yang menulis ke database. Larangan ini tetap berlaku jika perubahan direncanakan untuk di-rollback.
 - Agen boleh mengubah kode aplikasi dan menyiapkan skrip SQL atau migration di workspace sesuai tugas. Eksekusi perubahan database dilakukan oleh pengguna. Untuk verifikasi alur yang menulis data, gunakan mock tanpa koneksi database.
+
+## Penulisan query model SATUSEHAT
+
+- Tulis query SQL setiap resource langsung di method model yang menjalankannya. Sebutkan nama tabel dan `JOIN` secara eksplisit di query tersebut, dan gunakan parameter binding untuk nilai filter seperti environment.
+- Jangan buat method publik yang hanya meneruskan nama tabel atau flag ke helper pembentuk SQL bersama. Untuk DiagnosticReport dan Observation, tulis query masing-masing langsung di `laporanradiologi()` dan `observasiradiologi()`.
+- Tulis query sebagai satu blok SQL utuh di setiap method. Jangan merakit atau menyisipkan fragmen SQL dari variabel, termasuk daftar kolom `SELECT`, klausa `JOIN`, atau kondisi `WHERE` yang ditambahkan berdasarkan flag. Tulis kolom dan `JOIN` Observation langsung di query DiagnosticReport jika diperlukan.
+
+## Penulisan JOIN di query SQL
+
+- Gunakan `JOIN` untuk semua penggabungan tabel pada query model SATUSEHAT. Jangan gunakan `LEFT JOIN` atau `LEFT OUTER JOIN`.
+- Tulis nama tabel dan alias pada baris `JOIN`, lalu tulis kondisi relasi pada baris `ON`. Contoh penulisan dapat dilihat pada `JOIN SR01_SATUSEHAT_TRANS_ENCOUNTER S` di `app/Models/Satusehat/ProcedureModel.php`.
 
 ## Format kondisi
 
@@ -128,6 +144,14 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
     continue;
 }
 ```
+
+## Pemulihan resource duplikat
+
+- Tempatkan fungsi pencarian resource yang sudah ada di SATUSEHAT untuk pemulihan di `app/Libraries/SatusehatResourceRecovery.php`. Gunakan `SatusehatClient` untuk pencarian FHIR. Controller memanggil fungsi pencarian, menangani hasil batch, dan menyimpan log melalui `ResourceLogModel`.
+- Periksa setiap item `OperationOutcome.issue` dengan `foreach (is_array($issues) ? $issues : [] as $issue)`. Kumpulkan pesan dari `details.text` atau `code` beserta `diagnostics`. Gunakan `issue.code === 'duplicate'` untuk mendeteksi duplikat. Jika layanan tertentu mengirim kode lain untuk duplikat, dukung nomor aturan SATUSEHAT yang terverifikasi, seperti `RuleNumber: 20002` pada Composition.
+- Saat duplikat terdeteksi, cari resource yang sudah ada di SATUSEHAT dan cocokkan identitasnya dengan item batch. Untuk Encounter bundle, pastikan Encounter ditemukan secara unik dan Condition terkait sudah lengkap sebelum menyimpan log. Untuk resource tunggal seperti Composition, pastikan hasil pencarian cocok secara unik dengan identifier, pasien, dan Encounter.
+- Jika pencarian mengembalikan HTTP `429`, ikuti aturan penghentian batch dan `Retry-After`. Jika hasil pencarian belum lengkap atau ambigu, tambahkan hasil `Check Failed` ke `$batchResults` dan lanjutkan ke item berikutnya.
+- Setelah resource yang cocok ditemukan, simpan ID dan metadata dari SATUSEHAT melalui `saveResource()` atau `saveBundle()` sesuai jenis pengiriman. Kembalikan `Success` jika log berhasil disimpan atau `Log Failed` jika gagal. Jangan lakukan POST ulang untuk item yang sudah dipulihkan.
 
 ## Penyimpanan log resource
 
