@@ -2,6 +2,8 @@
 
 namespace App\Libraries;
 
+use CodeIgniter\HTTP\ResponseInterface;
+
 class SatusehatResourceRecovery
 {
     private SatusehatClient $client;
@@ -12,7 +14,8 @@ class SatusehatResourceRecovery
 
     }
 
-    public function findEncounter(string $episodeId): ?object
+    /** @param-out ResponseInterface $response */
+    public function findEncounter(string $episodeId, ?ResponseInterface &$response = null): ?object
     {
         $response = $this->client->get('Encounter', [
             'identifier' => $episodeId,
@@ -28,7 +31,8 @@ class SatusehatResourceRecovery
         return $resource;
     }
 
-    public function findConditions(string $episodeId): ?array
+    /** @param-out ResponseInterface $response */
+    public function findConditions(string $episodeId, ?ResponseInterface &$response = null): ?array
     {
         $response = $this->client->get('Condition', [
             'identifier' => $episodeId,

@@ -15,26 +15,31 @@ use Config\Satusehat;
 
 class PostEncounter extends BaseController
 {
-    private EncounterModel $EncounterModel;
+    private EncounterModel $encounterModel;
     private IcdExcludeModel $icdExcludeModel;
     private ResourceLogModel $resourceLogModel;
-    private bool $isDevelopment;
     private SatusehatClient $satusehatClient;
+    private SatusehatResourceRecovery $resourceRecovery;
+    private string $environment;
+    private bool $isDevelopment;
+    private string $organizationId;
 
     public function __construct()
     {
-        $this->EncounterModel = new EncounterModel();
+        $this->encounterModel = new EncounterModel();
         $this->icdExcludeModel = new IcdExcludeModel();
         $this->resourceLogModel = new ResourceLogModel();
-        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
         $this->satusehatClient = new SatusehatClient();
+        $this->resourceRecovery = new SatusehatResourceRecovery($this->satusehatClient);
+        $this->environment = env('CI_ENVIRONMENT');
+        $this->isDevelopment = $this->environment === 'development';
+        $this->organizationId = (new Satusehat())->organizationId;
     }
 
     public function EncounterRJ(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-
-        $resultmodels = $this->EncounterModel->kunjunganrawatjalan(env('CI_ENVIRONMENT'));
+        $resultmodels = $this->encounterModel->kunjunganrawatjalan($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -43,40 +48,36 @@ class PostEncounter extends BaseController
             ]);
         }
 
-        $organizationId = (new Satusehat())->organizationId;
         $batchResults = [];
 
-        foreach ($resultmodels as $patient) {
+        foreach ($resultmodels as $listdata) {
             $result = [];
             $body   = [];
             $data   = [];
             $uuidencounter = Uuid::v4();
-            
+
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
+            $result['resource_type']   = 'Encounter';
+            $result['satusehat_id']    = null;
+            $result['upstream_status'] = null;
 
             if (! $this->isDevelopment) {
-                $data['patient']['id']        = $patient->PATIENTID;
-                $data['patient']['mr']        = $patient->PATIENTMR;
-                $data['patient']['name']      = $patient->PATIENTNAME;
-                $data['practitioner']['id']   = $patient->PRACTITIONERID;
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
-                $data['location']['id']       = $patient->LOCATIONID;
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['mr']        = $listdata->PATIENTMR;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = $listdata->LOCATIONID;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
             } else {
                 $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
                 $data['patient']['mr']        = '123456';
-                $data['patient']['name']      = $patient->PATIENTNAME;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
                 $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
                 $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
             }
-
-            // $result['status']          = 'Ready';
-            // $result['message']         = 'Data kunjungan siap diproses.';
-            // $result['upstream_status'] = null;
-            // $result['episode_id']      = $patient->EPISODE_ID ?? null;
-            // $result['resource_type']   = 'Encounter';
-            // $result['satusehat_id']    = null;
 
             $body['resourceType']        = 'Bundle';
             $body['type']                = 'transaction';
@@ -95,9 +96,9 @@ class PostEncounter extends BaseController
                 ],
                 'identifier' => [
                     [
-                        'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $organizationId,
+                        'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $this->organizationId,
                         'use'    => 'official',
-                        'value'  => $patient->EPISODE_ID,
+                        'value'  => $listdata->EPISODE_ID,
                     ],
                 ],
                 'subject' => [
@@ -105,11 +106,11 @@ class PostEncounter extends BaseController
                     'display'   => $data['patient']['name'],
                 ],
                 'serviceProvider' => [
-                    'reference' => 'Organization/' . $organizationId,
+                    'reference' => 'Organization/' . $this->organizationId,
                 ],
                 'period' => [
-                    'start' => $patient->PERIODSTART,
-                    'end'   => $patient->FINISH,
+                    'start' => $listdata->PERIODSTART,
+                    'end'   => $listdata->FINISH,
                 ],
                 'participant' => [
                     [
@@ -137,8 +138,8 @@ class PostEncounter extends BaseController
                             'display'   => $data['location']['name'],
                         ],
                         'period' => [
-                            'start' => $patient->PERIODSTART,
-                            'end'   => $patient->FINISH,
+                            'start' => $listdata->PERIODSTART,
+                            'end'   => $listdata->FINISH,
                         ],
                         'extension' => [
                             [
@@ -156,18 +157,6 @@ class PostEncounter extends BaseController
                                             ],
                                         ],
                                     ],
-                                    [
-                                        'url' => 'upgradeClassIndicator',
-                                        'valueCodeableConcept' => [
-                                            'coding' => [
-                                                [
-                                                    'system'  => 'http://terminology.kemkes.go.id/CodeSystem/locationUpgradeClass',
-                                                    'code'    => 'kelas-tetap',
-                                                    'display' => 'Kelas Tetap Perawatan',
-                                                ],
-                                            ],
-                                        ],
-                                    ],
                                 ],
                             ],
                         ],
@@ -181,29 +170,28 @@ class PostEncounter extends BaseController
                 'TRIAGE'      => 'triaged',
                 'FINISH'      => 'finished',
             ] as $field => $status) {
-                if (!empty($patient->$field) && $patient->$field !== 'T+00:00') {
+                if (!empty($listdata->$field) && $listdata->$field !== 'T+00:00') {
                     $body['entry'][0]['resource']['statusHistory'][] = [
                         'status' => $status,
                         'period' => [
-                            'start' => $patient->{$field},
-                            'end'   => $patient->{$field},
+                            'start' => $listdata->{$field},
+                            'end'   => $listdata->{$field},
                         ],
                     ];
                 }
             }
 
-            if (!empty($patient->INPROGRESSSTART) && !empty($patient->INPROGRESSEND)
-                && $patient->INPROGRESSSTART !== 'T+00:00' && $patient->INPROGRESSEND !== 'T+00:00') {
+            if (!empty($listdata->INPROGRESSSTART) && !empty($listdata->INPROGRESSEND) && $listdata->INPROGRESSSTART !== 'T+00:00' && $listdata->INPROGRESSEND !== 'T+00:00') {
                 $body['entry'][0]['resource']['statusHistory'][] = [
                     'status' => 'in-progress',
                     'period' => [
-                        'start' => $patient->INPROGRESSSTART,
-                        'end'   => strtotime($patient->INPROGRESSEND) < strtotime($patient->INPROGRESSSTART) ? $patient->INPROGRESSSTART : $patient->INPROGRESSEND,
+                        'start' => $listdata->INPROGRESSSTART,
+                        'end'   => strtotime($listdata->INPROGRESSEND) < strtotime($listdata->INPROGRESSSTART) ? $listdata->INPROGRESSSTART : $listdata->INPROGRESSEND,
                     ],
                 ];
             }
 
-            foreach (explode('|', (string) ($patient->CONDITION ?? '')) as $condition) {
+            foreach (explode('|', (string) ($listdata->CONDITION ?? '')) as $condition) {
                 $parts   = explode(';', $condition, 2);
                 $code    = trim($parts[0]);
                 $display = trim($parts[1] ?? '');
@@ -239,9 +227,9 @@ class PostEncounter extends BaseController
                         'resourceType' => 'Condition',
                         'identifier' => [
                             [
-                                'system' => 'http://sys-ids.kemkes.go.id/condition/' . $organizationId,
+                                'system' => 'http://sys-ids.kemkes.go.id/condition/' . $this->organizationId,
                                 'use' => 'official',
-                                'value' => $patient->EPISODE_ID,
+                                'value' => $listdata->EPISODE_ID,
                             ],
                         ],
                         'category' => [
@@ -287,34 +275,31 @@ class PostEncounter extends BaseController
                     ],
                 ];
 
-                if (!empty($patient->INPROGRESSEND) && $patient->INPROGRESSEND !== 'T+00:00') {
-                    $body['entry'][count($body['entry']) - 1]['resource']['onsetDateTime'] = $patient->INPROGRESSEND;
-                    $body['entry'][count($body['entry']) - 1]['resource']['recordedDate']  = $patient->INPROGRESSEND;
+                if (!empty($listdata->INPROGRESSEND) && $listdata->INPROGRESSEND !== 'T+00:00') {
+                    $body['entry'][count($body['entry']) - 1]['resource']['onsetDateTime'] = $listdata->INPROGRESSEND;
+                    $body['entry'][count($body['entry']) - 1]['resource']['recordedDate']  = $listdata->INPROGRESSEND;
                 }
             }
 
             $response     = $this->satusehatClient->postBundle($body);
             $responsecode = $response->getStatusCode();
+            $resource     = json_decode($response->getBody());
+
             if ($responsecode === 429) {
                 $this->setRateLimitResult($response, $result);
-                $result['episode_id'] = $patient->EPISODE_ID ?? null;
-                $result['resource_type'] = 'Encounter';
-                $result['satusehat_id'] = null;
                 $batchResults[] = $result;
                 break;
             }
 
-            $response     = json_decode($response->getBody());
-            $entries      = $response->entry ?? [];
-
-            if (env('DEBUG', false) === true) {
-                return $this->response->setJSON($response);
-            }
-
             $result['upstream_status'] = $responsecode;
 
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($resource);
+            }
+
+            $entries = $resource->entry ?? [];
             $hasError = false;
-            $issues   = $response->issue ?? [];
+            $issues   = $resource->issue ?? [];
             $messages = [];
 
             foreach (is_array($issues) ? $issues : [] as $issue) {
@@ -323,8 +308,8 @@ class PostEncounter extends BaseController
                 $diagnostics = $issue->diagnostics ?? '';
                 $messages[]  = $text . ' ' . $diagnostics;
 
-                if (($response->resourceType ?? null) === 'OperationOutcome' && in_array($issue->severity ?? '', ['error', 'fatal'], true) && preg_match("~Code not found: '([A-Za-z0-9.-]{1,10})' in system: http://hl7\\.org/fhir/sid/icd-10(?:\\s|$)~", $text, $matches)) {
-                    $savedCode = $this->icdExcludeModel->saveCode($matches[1], $patient->LOKASI_ID ?? '001');
+                if (($resource->resourceType ?? null) === 'OperationOutcome' && in_array($issue->severity ?? '', ['error', 'fatal'], true) && preg_match("~Code not found: '([A-Za-z0-9.-]{1,10})' in system: http://hl7\\.org/fhir/sid/icd-10(?:\\s|$)~", $text, $matches)) {
+                    $savedCode = $this->icdExcludeModel->saveCode($matches[1], $listdata->LOKASI_ID ?? '001');
 
                     if (!$savedCode) {
                         $messages[] = 'Kode ICD gagal disimpan ke daftar pengecualian.';
@@ -333,41 +318,49 @@ class PostEncounter extends BaseController
                 }
 
                 if (($issue->code ?? null) === 'duplicate') {
-                    $recovery = new SatusehatResourceRecovery($this->satusehatClient);
-                    $result = [];
+                    $result['status']  = 'Check Failed';
+                    $result['message'] = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
+                    $lookup            = null;
+                    $conditions        = null;
 
-                    $result['status']          = 'Check Failed';
-                    $result['message']         = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
-                    $result['upstream_status'] = null;
-                    $result['episode_id']      = $patient->EPISODE_ID;
-                    $result['resource_type']   = 'Encounter';
-                    $result['satusehat_id']    = null;
-            
-                    $encounter  = $recovery->findEncounter($patient->EPISODE_ID);
-                    $conditions = $recovery->findConditions($patient->EPISODE_ID);
+                    $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                    if ($encounter !== null) {
+                        $conditions = $this->resourceRecovery->findConditions($listdata->EPISODE_ID, $lookup);
+                    }
+
+                    $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
+                    if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
+                        $this->setRateLimitResult($lookup, $result);
+                        $batchResults[] = $result;
+                        break 2;
+                    }
 
                     if ($encounter === null) {
                         $batchResults[] = $result;
                         continue 2;
                     }
+
                     if ($conditions === null || ($conditions === [] && !empty($encounter->diagnosis))) {
-                        $result['message'] = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
+                        $result['message']       = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
                         $result['resource_type'] = 'Condition';
-                        $result['satusehat_id'] = $encounter->id;
+                        $result['satusehat_id']  = $encounter->id;
 
                         $batchResults[] = $result;
                         continue 2;
                     }
-            
-                    $resources = array_merge([$encounter], $conditions);
-                    $payload   = ['entry' => []];
-                    $entries   = [];
+
+                    $resources     = array_merge([$encounter], $conditions);
+                    $body          = [];
+                    $body['entry'] = [];
+                    $entries       = [];
 
                     foreach ($resources as $resource) {
-                        $payload['entry'][] = ['resource' => [
-                            'resourceType' => $resource->resourceType,
-                            'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
-                        ]];
+                        $body['entry'][] = [
+                            'resource' => [
+                                'resourceType' => $resource->resourceType,
+                                'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                            ],
+                        ];
                         $entries[] = (object) ['response' => (object) [
                             'resourceType' => $resource->resourceType,
                             'resourceID' => $resource->id,
@@ -377,20 +370,21 @@ class PostEncounter extends BaseController
                         ]];
                     }
 
-                    $saved = $this->resourceLogModel->saveBundle($patient, $payload, $entries, env('CI_ENVIRONMENT'), '1');
-            
+                    $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1');
+
                     foreach ($resources as $resource) {
                         $result = [];
-                        
+
                         $result['status'] = $saved ? 'Success' : 'Log Failed';
                         $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
                         $result['upstream_status'] = 200;
-                        $result['episode_id'] = $patient->EPISODE_ID;
+                        $result['episode_id'] = $listdata->EPISODE_ID;
                         $result['resource_type'] = $resource->resourceType;
                         $result['satusehat_id'] = $resource->id;
+
                         $batchResults[] = $result;
                     }
-            
+
                     continue 2;
                 }
             }
@@ -398,24 +392,24 @@ class PostEncounter extends BaseController
             if ($responsecode < 200 || $responsecode >= 300 || $hasError) {
                 $result['status']        = 'Upstream Error';
                 $result['message']       = substr(implode(' ', $messages), 0, 100);
-                $result['episode_id']    = $patient->EPISODE_ID ?? null;
+                $result['episode_id']    = $listdata->EPISODE_ID ?? null;
                 $result['resource_type'] = 'Encounter';
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            if (($response->type ?? null) !== 'transaction-response' || !is_array($entries) || $entries === []) {
+            if (($resource->type ?? null) !== 'transaction-response' || !is_array($entries) || $entries === []) {
                 $result['status']        = 'Invalid Response';
                 $result['message']       = 'Respons Bundle tidak berisi hasil transaksi.';
-                $result['episode_id']    = $patient->EPISODE_ID ?? null;
+                $result['episode_id']    = $listdata->EPISODE_ID ?? null;
                 $result['resource_type'] = 'Encounter';
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            $this->resourceLogModel->saveBundle($patient, $body, $entries, env('CI_ENVIRONMENT'), '1');
+            $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1');
 
             foreach ($entries as $entry) {
                 $result           = [];
@@ -424,24 +418,29 @@ class PostEncounter extends BaseController
 
                 $result['status']          = $resourceStatus;
                 $result['message']         = $resourceResponse->status ?? 'Status resource tidak tersedia.';
+                if (! $saved && $resourceStatus >= 200 && $resourceStatus < 300) {
+                    $result['status']  = 'Log Failed';
+                    $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                }
                 $result['upstream_status'] = $resourceStatus ?: $responsecode;
-                $result['episode_id']      = $patient->EPISODE_ID ?? null;
+                $result['episode_id']      = $listdata->EPISODE_ID ?? null;
                 $result['resource_type']   = $resourceResponse->resourceType ?? null;
                 $result['satusehat_id']    = $resourceResponse->resourceID ?? null;
 
                 $batchResults[] = $result;
             }
         }
-        
 
-        return $this->response->setJSON(['results' => $batchResults,]);
+
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
     }
 
     public function EncounterIGD(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-
-        $resultmodels = $this->EncounterModel->kunjunganigd(env('CI_ENVIRONMENT'));
+        $resultmodels = $this->encounterModel->kunjunganigd($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -450,40 +449,36 @@ class PostEncounter extends BaseController
             ]);
         }
 
-        $organizationId = (new Satusehat())->organizationId;
         $batchResults = [];
 
-        foreach ($resultmodels as $patient) {
+        foreach ($resultmodels as $listdata) {
             $result = [];
             $body   = [];
             $data   = [];
             $uuidencounter = Uuid::v4();
-            
+
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
+            $result['resource_type']   = 'Encounter';
+            $result['satusehat_id']    = null;
+            $result['upstream_status'] = null;
 
             if (! $this->isDevelopment) {
-                $data['patient']['id']        = $patient->PATIENTID;
-                $data['patient']['mr']        = $patient->PATIENTMR;
-                $data['patient']['name']      = $patient->PATIENTNAME;
-                $data['practitioner']['id']   = $patient->PRACTITIONERID;
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
-                $data['location']['id']       = $patient->LOCATIONID;
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['mr']        = $listdata->PATIENTMR;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = $listdata->LOCATIONID;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
             } else {
                 $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
                 $data['patient']['mr']        = '123456';
-                $data['patient']['name']      = $patient->PATIENTNAME;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
                 $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
-                $data['practitioner']['name'] = $patient->PRACTITIONERNAME;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
                 $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
-                $data['location']['name']     = $patient->LOCATIONNAME;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
             }
-
-            // $result['status']          = 'Ready';
-            // $result['message']         = 'Data kunjungan siap diproses.';
-            // $result['upstream_status'] = null;
-            // $result['episode_id']      = $patient->EPISODE_ID ?? null;
-            // $result['resource_type']   = 'Encounter';
-            // $result['satusehat_id']    = null;
 
             $body['resourceType']        = 'Bundle';
             $body['type']                = 'transaction';
@@ -502,9 +497,9 @@ class PostEncounter extends BaseController
                 ],
                 'identifier' => [
                     [
-                        'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $organizationId,
+                        'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $this->organizationId,
                         'use'    => 'official',
-                        'value'  => $patient->EPISODE_ID,
+                        'value'  => $listdata->EPISODE_ID,
                     ],
                 ],
                 'subject' => [
@@ -512,11 +507,11 @@ class PostEncounter extends BaseController
                     'display'   => $data['patient']['name'],
                 ],
                 'serviceProvider' => [
-                    'reference' => 'Organization/' . $organizationId,
+                    'reference' => 'Organization/' . $this->organizationId,
                 ],
                 'period' => [
-                    'start' => $patient->PERIODSTART,
-                    'end'   => $patient->FINISH,
+                    'start' => $listdata->PERIODSTART,
+                    'end'   => $listdata->FINISH,
                 ],
                 'participant' => [
                     [
@@ -544,8 +539,8 @@ class PostEncounter extends BaseController
                             'display'   => $data['location']['name'],
                         ],
                         'period' => [
-                            'start' => $patient->PERIODSTART,
-                            'end'   => $patient->FINISH,
+                            'start' => $listdata->PERIODSTART,
+                            'end'   => $listdata->FINISH,
                         ],
                         'extension' => [
                             [
@@ -563,18 +558,6 @@ class PostEncounter extends BaseController
                                             ],
                                         ],
                                     ],
-                                    [
-                                        'url' => 'upgradeClassIndicator',
-                                        'valueCodeableConcept' => [
-                                            'coding' => [
-                                                [
-                                                    'system'  => 'http://terminology.kemkes.go.id/CodeSystem/locationUpgradeClass',
-                                                    'code'    => 'kelas-tetap',
-                                                    'display' => 'Kelas Tetap Perawatan',
-                                                ],
-                                            ],
-                                        ],
-                                    ],
                                 ],
                             ],
                         ],
@@ -586,29 +569,29 @@ class PostEncounter extends BaseController
                 'PERIODSTART' => 'arrived',
                 'FINISH'      => 'finished',
             ] as $field => $status) {
-                if (!empty($patient->$field) && $patient->$field !== 'T+00:00') {
+                if (!empty($listdata->$field) && $listdata->$field !== 'T+00:00') {
                     $body['entry'][0]['resource']['statusHistory'][] = [
                         'status' => $status,
                         'period' => [
-                            'start' => $patient->{$field},
-                            'end'   => $patient->{$field},
+                            'start' => $listdata->{$field},
+                            'end'   => $listdata->{$field},
                         ],
                     ];
                 }
             }
 
-            // if (!empty($patient->INPROGRESSSTART) && !empty($patient->INPROGRESSEND)
-            //     && $patient->INPROGRESSSTART !== 'T+00:00' && $patient->INPROGRESSEND !== 'T+00:00') {
+            // if (!empty($listdata->INPROGRESSSTART) && !empty($listdata->INPROGRESSEND)
+            //     && $listdata->INPROGRESSSTART !== 'T+00:00' && $listdata->INPROGRESSEND !== 'T+00:00') {
             //     $body['entry'][0]['resource']['statusHistory'][] = [
             //         'status' => 'in-progress',
             //         'period' => [
-            //             'start' => $patient->INPROGRESSSTART,
-            //             'end'   => strtotime($patient->INPROGRESSEND) < strtotime($patient->INPROGRESSSTART) ? $patient->INPROGRESSSTART : $patient->INPROGRESSEND,
+            //             'start' => $listdata->INPROGRESSSTART,
+            //             'end'   => strtotime($listdata->INPROGRESSEND) < strtotime($listdata->INPROGRESSSTART) ? $listdata->INPROGRESSSTART : $listdata->INPROGRESSEND,
             //         ],
             //     ];
             // }
 
-            foreach (explode('|', (string) ($patient->CONDITION ?? '')) as $condition) {
+            foreach (explode('|', (string) ($listdata->CONDITION ?? '')) as $condition) {
                 $parts   = explode(';', $condition, 2);
                 $code    = trim($parts[0]);
                 $display = trim($parts[1] ?? '');
@@ -644,9 +627,9 @@ class PostEncounter extends BaseController
                         'resourceType' => 'Condition',
                         'identifier' => [
                             [
-                                'system' => 'http://sys-ids.kemkes.go.id/condition/' . $organizationId,
+                                'system' => 'http://sys-ids.kemkes.go.id/condition/' . $this->organizationId,
                                 'use' => 'official',
-                                'value' => $patient->EPISODE_ID,
+                                'value' => $listdata->EPISODE_ID,
                             ],
                         ],
                         'category' => [
@@ -692,34 +675,31 @@ class PostEncounter extends BaseController
                     ],
                 ];
 
-                // if (!empty($patient->INPROGRESSEND) && $patient->INPROGRESSEND !== 'T+00:00') {
-                //     $body['entry'][count($body['entry']) - 1]['resource']['onsetDateTime'] = $patient->INPROGRESSEND;
-                //     $body['entry'][count($body['entry']) - 1]['resource']['recordedDate']  = $patient->INPROGRESSEND;
+                // if (!empty($listdata->INPROGRESSEND) && $listdata->INPROGRESSEND !== 'T+00:00') {
+                //     $body['entry'][count($body['entry']) - 1]['resource']['onsetDateTime'] = $listdata->INPROGRESSEND;
+                //     $body['entry'][count($body['entry']) - 1]['resource']['recordedDate']  = $listdata->INPROGRESSEND;
                 // }
             }
 
             $response     = $this->satusehatClient->postBundle($body);
             $responsecode = $response->getStatusCode();
+            $resource = json_decode($response->getBody());
+
             if ($responsecode === 429) {
                 $this->setRateLimitResult($response, $result);
-                $result['episode_id'] = $patient->EPISODE_ID ?? null;
-                $result['resource_type'] = 'Encounter';
-                $result['satusehat_id'] = null;
                 $batchResults[] = $result;
                 break;
             }
 
-            $response     = json_decode($response->getBody());
-            $entries      = $response->entry ?? [];
-
-            if (env('DEBUG', false) === true) {
-                return $this->response->setJSON($response);
-            }
-
             $result['upstream_status'] = $responsecode;
 
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($resource);
+            }
+
+            $entries = $resource->entry ?? [];
             $hasError = false;
-            $issues   = $response->issue ?? [];
+            $issues   = $resource->issue ?? [];
             $messages = [];
 
             foreach (is_array($issues) ? $issues : [] as $issue) {
@@ -728,28 +708,31 @@ class PostEncounter extends BaseController
                 $diagnostics = $issue->diagnostics ?? '';
                 $messages[]  = $text . ' ' . $diagnostics;
 
-                if (($response->resourceType ?? null) === 'OperationOutcome' && in_array($issue->severity ?? '', ['error', 'fatal'], true) && preg_match("~Code not found: '([A-Za-z0-9.-]{1,10})' in system: http://hl7\\.org/fhir/sid/icd-10(?:\\s|$)~", $text, $matches)) {
-                    $savedCode = $this->icdExcludeModel->saveCode($matches[1], $patient->LOKASI_ID ?? '001');
+                if (($resource->resourceType ?? null) === 'OperationOutcome' && in_array($issue->severity ?? '', ['error', 'fatal'], true) && preg_match("~Code not found: '([A-Za-z0-9.-]{1,10})' in system: http://hl7\\.org/fhir/sid/icd-10(?:\\s|$)~", $text, $matches)) {
+                    $savedCode = $this->icdExcludeModel->saveCode($matches[1], $listdata->LOKASI_ID ?? '001');
 
                     if (!$savedCode) {
                         $messages[] = 'Kode ICD gagal disimpan ke daftar pengecualian.';
                     }
-                    
+
                 }
 
                 if (($issue->code ?? null) === 'duplicate') {
-                    $recovery = new SatusehatResourceRecovery($this->satusehatClient);
-                    $result = [];
-
                     $result['status']          = 'Check Failed';
                     $result['message']         = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
-                    $result['upstream_status'] = null;
-                    $result['episode_id']      = $patient->EPISODE_ID;
-                    $result['resource_type']   = 'Encounter';
-                    $result['satusehat_id']    = null;
-            
-                    $encounter  = $recovery->findEncounter($patient->EPISODE_ID);
-                    $conditions = $recovery->findConditions($patient->EPISODE_ID);
+                    $lookup = null;
+                    $conditions = null;
+                    $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                    if ($encounter !== null) {
+                        $conditions = $this->resourceRecovery->findConditions($listdata->EPISODE_ID, $lookup);
+                    }
+
+                    $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
+                    if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
+                        $this->setRateLimitResult($lookup, $result);
+                        $batchResults[] = $result;
+                        break 2;
+                    }
 
                     if ($encounter === null) {
                         $batchResults[] = $result;
@@ -763,16 +746,19 @@ class PostEncounter extends BaseController
                         $batchResults[] = $result;
                         continue 2;
                     }
-            
+
                     $resources = array_merge([$encounter], $conditions);
-                    $payload   = ['entry' => []];
+                    $body = [];
+                    $body['entry'] = [];
                     $entries   = [];
 
                     foreach ($resources as $resource) {
-                        $payload['entry'][] = ['resource' => [
-                            'resourceType' => $resource->resourceType,
-                            'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
-                        ]];
+                        $body['entry'][] = [
+                            'resource' => [
+                                'resourceType' => $resource->resourceType,
+                                'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                            ],
+                        ];
                         $entries[] = (object) ['response' => (object) [
                             'resourceType' => $resource->resourceType,
                             'resourceID' => $resource->id,
@@ -782,21 +768,21 @@ class PostEncounter extends BaseController
                         ]];
                     }
 
-                    $saved = $this->resourceLogModel->saveBundle($patient, $payload, $entries, env('CI_ENVIRONMENT'), '2');
-            
+                    $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2');
+
 
                     foreach ($resources as $resource) {
                         $result = [];
-                        
+
                         $result['status'] = $saved ? 'Success' : 'Log Failed';
                         $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
                         $result['upstream_status'] = 200;
-                        $result['episode_id'] = $patient->EPISODE_ID;
+                        $result['episode_id'] = $listdata->EPISODE_ID;
                         $result['resource_type'] = $resource->resourceType;
                         $result['satusehat_id'] = $resource->id;
                         $batchResults[] = $result;
                     }
-            
+
                     continue 2;
                 }
             }
@@ -804,24 +790,24 @@ class PostEncounter extends BaseController
             if ($responsecode < 200 || $responsecode >= 300 || $hasError) {
                 $result['status']        = 'Upstream Error';
                 $result['message']       = substr(implode(' ', $messages), 0, 100);
-                $result['episode_id']    = $patient->EPISODE_ID ?? null;
+                $result['episode_id']    = $listdata->EPISODE_ID ?? null;
                 $result['resource_type'] = 'Encounter';
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            if (($response->type ?? null) !== 'transaction-response' || !is_array($entries) || $entries === []) {
+            if (($resource->type ?? null) !== 'transaction-response' || !is_array($entries) || $entries === []) {
                 $result['status']        = 'Invalid Response';
                 $result['message']       = 'Respons Bundle tidak berisi hasil transaksi.';
-                $result['episode_id']    = $patient->EPISODE_ID ?? null;
+                $result['episode_id']    = $listdata->EPISODE_ID ?? null;
                 $result['resource_type'] = 'Encounter';
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            $this->resourceLogModel->saveBundle($patient, $body, $entries, env('CI_ENVIRONMENT'), '2');
+            $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2');
 
             foreach ($entries as $entry) {
                 $result           = [];
@@ -830,26 +816,22 @@ class PostEncounter extends BaseController
 
                 $result['status']          = $resourceStatus;
                 $result['message']         = $resourceResponse->status ?? 'Status resource tidak tersedia.';
+                if (! $saved && $resourceStatus >= 200 && $resourceStatus < 300) {
+                    $result['status']  = 'Log Failed';
+                    $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                }
                 $result['upstream_status'] = $resourceStatus ?: $responsecode;
-                $result['episode_id']      = $patient->EPISODE_ID ?? null;
+                $result['episode_id']      = $listdata->EPISODE_ID ?? null;
                 $result['resource_type']   = $resourceResponse->resourceType ?? null;
                 $result['satusehat_id']    = $resourceResponse->resourceID ?? null;
 
                 $batchResults[] = $result;
             }
         }
-        
 
-        return $this->response->setJSON(['results' => $batchResults,]);
+
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
     }
 }
-
-
-
-
-
-
-
-
-
-
