@@ -74,7 +74,6 @@ class SatusehatResourceRecovery
         return $conditions;
     }
 
-    /** @return array{0: \CodeIgniter\HTTP\ResponseInterface, 1: object|null} */
     public function findComposition(string $encounterId, array $body): array
     {
         $response = $this->client->get('Composition', [
