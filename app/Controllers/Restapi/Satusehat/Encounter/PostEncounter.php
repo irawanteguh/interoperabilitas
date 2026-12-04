@@ -325,7 +325,7 @@ class PostEncounter extends BaseController
 
                     $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                     if ($encounter !== null) {
-                        $conditions = $this->resourceRecovery->findConditions($listdata->EPISODE_ID, $lookup);
+                        [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
                     }
 
                     $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
@@ -724,7 +724,7 @@ class PostEncounter extends BaseController
                     $conditions = null;
                     $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                     if ($encounter !== null) {
-                        $conditions = $this->resourceRecovery->findConditions($listdata->EPISODE_ID, $lookup);
+                        [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
                     }
 
                     $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;

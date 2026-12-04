@@ -106,6 +106,38 @@ foreach ($resultmodels as $listdata) {
 - Untuk endpoint yang menyusun referensi pasien, praktisi, pelaksana, atau lokasi, isi `$data` di setiap iterasi tepat setelah `$result['upstream_status'] = null;`. Gunakan nilai dari `$listdata` pada production dan fixture SATUSEHAT pada development karena IHS ID sandbox terbatas.
 - Ambil ID pasien dan praktisi sandbox melalui `SatusehatSandboxFixtures`. Jika payload memakai nomor rekam medis atau lokasi di development, gunakan nomor rekam medis dan ID lokasi uji yang ditetapkan untuk layanan tersebut. Isi setiap field `$data` pada satu baris dan gunakan nilainya saat menyusun field atau referensi terkait di `$body`.
 
+## Referensi subject dari Encounter
+
+- Untuk resource lanjutan yang dikirim setelah Encounter tersedia, ambil `subject.reference` dari hasil GET `Encounter/{ENCOUNTER_ID}` pada environment yang sama. Aturan ini dikecualikan untuk EOC, Patient, dan Practitioner, serta belum berlaku saat membuat Encounter pertama kali.
+- Pada alur ini, model mengambil `ENCOUNTER_ID` dari tabel transaksi Encounter. Query model cukup memakai ID tersebut tanpa `JOIN` ke tabel pasien untuk mengambil subject. Gunakan referensi `Patient/{id}` dari respons Encounter pada production dan development.
+- Tangani HTTP `429` dengan `setRateLimitResult()` dan hentikan batch. Jika pencarian gagal, Encounter berbeda, atau referensi pasien kosong atau tidak valid, catat hasil item dan lanjutkan ke item berikutnya sebelum menyusun payload.
+
+```php
+$encounterResponse = $this->satusehatClient->get('Encounter/' . $listdata->ENCOUNTER_ID);
+$encounterStatus = $encounterResponse->getStatusCode();
+
+if ($encounterStatus === 429) {
+    $this->setRateLimitResult($encounterResponse, $result);
+    $batchResults[] = $result;
+    break;
+}
+
+$encounter = json_decode($encounterResponse->getBody());
+$subject = $encounter->subject->reference ?? '';
+
+if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+    $result['status']          = 'Upstream Error';
+    $result['message']         = 'Referensi pasien pada Encounter tidak tersedia atau tidak cocok.';
+    $result['upstream_status'] = $encounterStatus;
+    $batchResults[] = $result;
+    continue;
+}
+
+$body['subject'] = [
+    'reference' => $subject,
+];
+```
+
 ## Format payload
 
 - Susun array payload secara bertingkat. Tulis setiap key, elemen array, serta kurung pembuka dan penutup array bersarang pada baris terpisah dengan indentasi empat spasi per tingkat.
@@ -145,11 +177,18 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 }
 ```
 
+## Penulisan fungsi pencarian SATUSEHAT
+
+- Tempatkan pencarian di `app/Libraries/SatusehatResourceRecovery.php`. Buat satu method untuk masing-masing resource. Tulis nama resource, parameter GET, dan validasi hasil langsung di method tersebut. Jangan meneruskan nama resource, query, payload, dan identifier ke helper pencarian generik seperti `findMatchingResource()`.
+- Ikuti urutan `findConditions()`, `findComposition()`, dan `findServiceRequest()`. Panggil GET melalui `SatusehatClient`, simpan kode HTTP di `$responsecode`, uraikan isi respons ke `$bundle`, lalu ambil `$entries`. Validasi HTTP `200`, resource `Bundle` bertipe `searchset`, dan `entry` berupa array sebelum mengolah hasil.
+- Tolak hasil yang masih memiliki tautan `next`. Dalam iterasi `$entries`, periksa `OperationOutcome` dan hentikan pencarian jika ada issue berlevel `error` atau `fatal`. Hitung entri resource di luar `OperationOutcome` dan pastikan jumlahnya sesuai `Bundle.total` jika tersedia.
+- Kembalikan `[$response, $hasil]` agar controller bisa membaca status HTTP dan `Retry-After`. Gunakan `null` jika pencarian gagal, hasil belum lengkap, atau kecocokan resource tunggal belum unik. Untuk pencarian daftar seperti Condition, kembalikan daftar yang sudah divalidasi, termasuk array kosong jika tidak ada hasil dan pencarian berhasil.
+
 ## Pemulihan resource duplikat
 
-- Tempatkan fungsi pencarian resource yang sudah ada di SATUSEHAT untuk pemulihan di `app/Libraries/SatusehatResourceRecovery.php`. Gunakan `SatusehatClient` untuk pencarian FHIR. Controller memanggil fungsi pencarian, menangani hasil batch, dan menyimpan log melalui `ResourceLogModel`.
-- Periksa setiap item `OperationOutcome.issue` dengan `foreach (is_array($issues) ? $issues : [] as $issue)`. Kumpulkan pesan dari `details.text` atau `code` beserta `diagnostics`. Gunakan `issue.code === 'duplicate'` untuk mendeteksi duplikat. Jika layanan tertentu mengirim kode lain untuk duplikat, dukung nomor aturan SATUSEHAT yang terverifikasi, seperti `RuleNumber: 20002` pada Composition.
-- Saat duplikat terdeteksi, cari resource yang sudah ada di SATUSEHAT dan cocokkan identitasnya dengan item batch. Untuk Encounter bundle, pastikan Encounter ditemukan secara unik dan Condition terkait sudah lengkap sebelum menyimpan log. Untuk resource tunggal seperti Composition, pastikan hasil pencarian cocok secara unik dengan identifier, pasien, dan Encounter.
+- Controller memanggil method pencarian di `SatusehatResourceRecovery`, menangani hasil batch, dan menyimpan log melalui `ResourceLogModel`.
+- Periksa semua item `OperationOutcome.issue` dengan `foreach (is_array($issues) ? $issues : [] as $issue)`. Kumpulkan pesan dari `details.text` atau `code` beserta `diagnostics`. Jika salah satu issue memiliki `issue.code === 'duplicate'`, tandai item batch sebagai duplikat. Jika SATUSEHAT memberi kode issue lain, gunakan nomor aturan duplikat yang terverifikasi, seperti `RuleNumber: 20002` pada Composition dan ServiceRequest.
+- Setelah memeriksa seluruh issue, lakukan satu alur pencarian resource yang sudah ada untuk setiap item duplikat sebelum penanganan error umum. Untuk Encounter bundle, pastikan Encounter ditemukan secara unik dan Condition terkait sudah lengkap sebelum menyimpan log. Untuk resource tunggal seperti Composition dan ServiceRequest, pastikan hasil pencarian cocok secara unik dengan identifier, pasien, dan Encounter.
 - Jika pencarian mengembalikan HTTP `429`, ikuti aturan penghentian batch dan `Retry-After`. Jika hasil pencarian belum lengkap atau ambigu, tambahkan hasil `Check Failed` ke `$batchResults` dan lanjutkan ke item berikutnya.
 - Setelah resource yang cocok ditemukan, simpan ID dan metadata dari SATUSEHAT melalui `saveResource()` atau `saveBundle()` sesuai jenis pengiriman. Kembalikan `Success` jika log berhasil disimpan atau `Log Failed` jika gagal. Jangan lakukan POST ulang untuk item yang sudah dipulihkan.
 

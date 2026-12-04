@@ -23,7 +23,7 @@ class ServiceRequestModel extends Model
                 ) AS TGLORDER,
 
                 -- Encounter
-                S.RESOURCE_ID,
+                S.RESOURCE_ID AS ENCOUNTER_ID,
                 S.POLI_ID,
                 S.DOKTER_ID,
 
@@ -36,11 +36,6 @@ class ServiceRequestModel extends Model
                 K.NAMA_LAYAN1 AS NAMAPELAYANAN,
                 W.TRANS_RAD,
 
-                -- Patient Index
-                P.SATUSEHAT_ID AS PATIENTID,
-                P.INT_PASIEN_ID AS PATIENTMR,
-                P.NAMA AS PATIENTNAME,
-
                 -- Practitioner Index
                 U.IHS_ID AS PRACTITIONERID,
                 UPPER(U.NAMA) AS PRACTITIONERNAME,
@@ -50,14 +45,6 @@ class ServiceRequestModel extends Model
                 UPPER(UR.NAMA) AS PRACTITIONERRADNAME
 
             FROM WEB_CO_RAD_DT A
-
-            JOIN SR01_GEN_PASIEN_MS P
-                ON P.LOKASI_ID = '001'
-            AND P.PASIEN_ID = A.PASIEN_ID
-            AND P.AKTIF = '1'
-            AND P.ACC_SATUSEHAT = 'Y'
-            AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
-            AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
 
             JOIN SR01_GEN_USER_DATA U
                 ON U.LOKASI_ID = '001'
@@ -71,6 +58,7 @@ class ServiceRequestModel extends Model
             AND S.EPISODE_ID = A.EPISODE_ID
             AND S.AKTIF = '1'
             AND S.ENVIRONMENT = ?
+            AND S.RESOURCE_ID IS NOT NULL
 
             JOIN SR01_SATUSEHAT_MAPPING_RAD M
                 ON M.LOKASI_ID = '001'
@@ -105,6 +93,16 @@ class ServiceRequestModel extends Model
             AND UR.DOKTER_ID = D.DOKTER_ID_RAD
 
             WHERE A.SHOW_ITEM = '1'
+            AND  A.EPISODE_ID='B126093298476'
+            AND EXISTS (
+                SELECT 1
+                FROM SR01_GEN_PASIEN_MS P
+                WHERE P.LOKASI_ID = S.LOKASI_ID
+                    AND P.PASIEN_ID = S.PASIEN_ID
+                    AND P.AKTIF = '1'
+                    AND P.ACC_SATUSEHAT = 'Y'
+                    AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
+            )
 
             AND EXISTS (
                 SELECT 1

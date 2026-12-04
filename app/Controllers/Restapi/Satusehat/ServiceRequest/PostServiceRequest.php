@@ -4,6 +4,7 @@ namespace App\Controllers\Restapi\Satusehat\ServiceRequest;
 
 use App\Controllers\BaseController;
 use App\Libraries\SatusehatClient;
+use App\Libraries\SatusehatResourceRecovery;
 use App\Libraries\SatusehatSandboxFixtures;
 use App\Models\Satusehat\ServiceRequestModel;
 use App\Models\Satusehat\ResourceLogModel;
@@ -15,6 +16,7 @@ class PostServiceRequest extends BaseController
     private ServiceRequestModel $serviceRequestModel;
     private ResourceLogModel $resourceLogModel;
     private SatusehatClient $satusehatClient;
+    private SatusehatResourceRecovery $resourceRecovery;
     private string $environment;
     private bool $isDevelopment;
     private string $organizationId;
@@ -24,6 +26,7 @@ class PostServiceRequest extends BaseController
         $this->serviceRequestModel = new ServiceRequestModel();
         $this->resourceLogModel = new ResourceLogModel();
         $this->satusehatClient = new SatusehatClient();
+        $this->resourceRecovery = new SatusehatResourceRecovery($this->satusehatClient);
         $this->environment = env('CI_ENVIRONMENT');
         $this->isDevelopment = $this->environment === 'development';
         $this->organizationId = (new Satusehat())->organizationId;
@@ -54,18 +57,33 @@ class PostServiceRequest extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
+            $encounterResponse = $this->satusehatClient->get($encounterReference);
+            $encounterStatus = $encounterResponse->getStatusCode();
+
+            if ($encounterStatus === 429) {
+                $this->setRateLimitResult($encounterResponse, $result);
+                $batchResults[] = $result;
+                break;
+            }
+
+            $encounter = json_decode($encounterResponse->getBody());
+            $subject = $encounter->subject->reference ?? '';
+
+            if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+                $result['status']          = 'Upstream Error';
+                $result['message']         = 'Referensi pasien pada Encounter tidak lengkap atau tidak cocok. HTTP ' . $encounterStatus . '.';
+                $result['upstream_status'] = $encounterStatus;
+                $batchResults[] = $result;
+                continue;
+            }
+
             if (! $this->isDevelopment) {
-                $data['patient']['id']        = $listdata->PATIENTID;
-                $data['patient']['mr']        = $listdata->PATIENTMR;
-                $data['patient']['name']      = $listdata->PATIENTNAME;
                 $data['practitioner']['id']   = $listdata->PRACTITIONERID;
                 $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
                 $data['performer']['id']      = $listdata->PRACTITIONERRADID;
                 $data['performer']['name']    = $listdata->PRACTITIONERRADNAME;
             } else {
-                $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
-                $data['patient']['mr']        = '123456';
-                $data['patient']['name']      = $listdata->PATIENTNAME;
                 $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
                 $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
                 $data['performer']['id']      = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
@@ -117,20 +135,20 @@ class PostServiceRequest extends BaseController
                 'text' => $listdata->NAMAPELAYANAN ?? $listdata->LOINCDESC,
             ];
             $body['subject'] = [
-                'reference' => 'Patient/' . $data['patient']['id'],
+                'reference' => $subject,
             ];
             $body['encounter'] = [
-                'reference' => 'Encounter/' . $listdata->RESOURCE_ID,
+                'reference' => $encounterReference,
             ];
             $body['occurrenceDateTime'] = $listdata->TGLORDER;
             $body['authoredOn'] = $listdata->TGLORDER;
             $body['requester'] = [
-                'reference' => 'Practitioner/' . $data['practitioner']['id'],
+                'reference' => 'Practitioner/' . '10001354453',
                 'display' => $data['practitioner']['name'],
             ];
             $body['performer'] = [
                 [
-                    'reference' => 'Practitioner/' . $data['performer']['id'],
+                    'reference' => 'Practitioner/' . '10006926841',
                     'display' => $data['performer']['name'],
                 ],
             ];
@@ -163,8 +181,46 @@ class PostServiceRequest extends BaseController
                 return $this->response->setJSON($resource);
             }
 
+            $issues = $resource->issue ?? [];
+            $messages = [];
+            $isDuplicate = false;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    $text = $issue->details->text ?? $issue->code ?? '';
+                    $diagnostics = $issue->diagnostics ?? '';
+                    $detail = trim($text . ' ' . $diagnostics);
+                    if ($detail !== '') {
+                        $messages[] = $detail;
+                    }
+
+                    if (($issue->code ?? null) === 'duplicate' || ($responsecode === 400 && strpos($detail, 'RuleNumber: 20002') !== false)) {
+                        $isDuplicate = true;
+                    }
+                }
+            }
+
+            if ($isDuplicate) {
+                [$lookup, $existing] = $this->resourceRecovery->findServiceRequest($body);
+                $lookupStatus = $lookup->getStatusCode();
+                if ($lookupStatus === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                if ($existing === null) {
+                    $result['status']  = 'Check Failed';
+                    $result['message'] = 'ServiceRequest belum ditemukan secara unik dengan Encounter, pasien, dan identifier yang sama. HTTP pencarian ' . $lookupStatus . '.';
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $resource = $existing;
+                $responsecode = $lookupStatus;
+            }
+
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'ServiceRequest' || empty($resource->id)) {
-                $detail = $resource->issue[0]->details->text ?? '';
+                $detail = implode(' | ', $messages);
                 $result['status']  = 'Upstream Error';
                 $result['message'] = 'Pengiriman ServiceRequest gagal. HTTP ' . $responsecode . '.' . ($detail !== '' ? ' ' . substr($detail, 0, 150) : '');
                 $batchResults[] = $result;
@@ -182,6 +238,9 @@ class PostServiceRequest extends BaseController
 
             $result['status']          = $saved ? 'Success' : 'Log Failed';
             $result['message']         = $saved ? 'ServiceRequest berhasil dikirim dan log tersimpan.' : 'ServiceRequest sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+            if ($isDuplicate) {
+                $result['message'] = $saved ? 'ServiceRequest yang sudah ada di SATUSEHAT berhasil dicatat di log.' : 'ServiceRequest yang sudah ada ditemukan, tetapi log gagal disimpan.';
+            }
             $result['upstream_status'] = $responsecode;
             $result['episode_id']      = $listdata->EPISODE_ID ?? null;
             $result['resource_type']   = $resource->resourceType;
