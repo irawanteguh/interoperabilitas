@@ -4,6 +4,7 @@ namespace App\Controllers\Restapi\Satusehat\Procedure;
 
 use App\Controllers\BaseController;
 use App\Libraries\SatusehatClient;
+use App\Libraries\SatusehatResourceRecovery;
 use App\Libraries\SatusehatSandboxFixtures;
 use App\Models\Satusehat\ProcedureModel;
 use App\Models\Satusehat\ResourceLogModel;
@@ -15,6 +16,8 @@ class PostProcedure extends BaseController
     private ProcedureModel $procedureModel;
     private ResourceLogModel $resourceLogModel;
     private SatusehatClient $satusehatClient;
+    private SatusehatResourceRecovery $resourceRecovery;
+    private string $environment;
     private bool $isDevelopment;
     private string $organizationId;
 
@@ -23,16 +26,16 @@ class PostProcedure extends BaseController
         $this->procedureModel = new ProcedureModel();
         $this->resourceLogModel = new ResourceLogModel();
         $this->satusehatClient = new SatusehatClient();
-        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
+        $this->resourceRecovery = new SatusehatResourceRecovery($this->satusehatClient);
+        $this->environment = env('CI_ENVIRONMENT');
+        $this->isDevelopment = $this->environment === 'development';
         $this->organizationId = (new Satusehat())->organizationId;
     }
 
     public function ProcedureRAD(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-
-        $environment = env('CI_ENVIRONMENT');
-        $resultmodels = $this->procedureModel->prosedurradiologi($environment);
+        $resultmodels = $this->procedureModel->prosedurradiologi($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -42,30 +45,52 @@ class PostProcedure extends BaseController
         }
 
         $batchResults = [];
-        foreach ($resultmodels as $patient) {
-            $result = [];
-            $body   = [];
-            $data   = [];
+
+        foreach ($resultmodels as $listdata) {
+            $result     = [];
+            $body       = [];
+            $data       = [];
+            $identifier = $listdata->TRANS_CO . '-' . $listdata->TEST_ID;
+
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
+            $result['resource_type']   = 'Procedure';
+            $result['satusehat_id']    = null;
+            $result['upstream_status'] = null;
+
+            $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
+            $encounterResponse = $this->satusehatClient->get($encounterReference);
+            $encounterStatus = $encounterResponse->getStatusCode();
+
+            if ($encounterStatus === 429) {
+                $this->setRateLimitResult($encounterResponse, $result);
+                $batchResults[] = $result;
+                break;
+            }
+
+            $encounter = json_decode($encounterResponse->getBody());
+            $subject = $encounter->subject->reference ?? '';
+
+            if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+                $result['status']          = 'Upstream Error';
+                $result['message']         = 'Referensi pasien pada Encounter tidak lengkap atau tidak cocok. HTTP ' . $encounterStatus . '.';
+                $result['upstream_status'] = $encounterStatus;
+                $batchResults[] = $result;
+                continue;
+            }
 
             if (! $this->isDevelopment) {
-                $data['patient']['id']        = $patient->PATIENTID;
-                $data['patient']['mr']        = $patient->PATIENTMR;
-                $data['patient']['name']      = $patient->PATIENTNAME;
-                $data['performer']['id']      = $patient->PRACTITIONERRADID;
-                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
+                $data['performer']['id']      = $listdata->PRACTITIONERRADID;
+                $data['performer']['name']    = $listdata->PRACTITIONERRADNAME;
             } else {
-                $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
-                $data['patient']['mr']        = '123456';
-                $data['patient']['name']      = $patient->PATIENTNAME;
                 $data['performer']['id']      = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
-                $data['performer']['name']    = $patient->PRACTITIONERRADNAME;
+                $data['performer']['name']    = $listdata->PRACTITIONERRADNAME;
             }
 
             $body['resourceType'] = 'Procedure';
             $body['identifier'] = [
                 [
                     'system' => 'http://sys-ids.kemkes.go.id/procedure/' . $this->organizationId,
-                    'value' => $patient->TRANS_CO . '-' . $patient->TEST_ID,
+                    'value' => $identifier,
                 ],
             ];
             $body['status'] = 'completed';
@@ -83,26 +108,26 @@ class PostProcedure extends BaseController
                 'coding' => [
                     [
                         'system' => 'http://hl7.org/fhir/sid/icd-9-cm',
-                        'code' => $patient->ICD9CODE,
-                        'display' => $patient->ICD9DISPLAY,
+                        'code' => $listdata->ICD9CODE,
+                        'display' => $listdata->ICD9DISPLAY,
                     ],
                 ],
             ];
             $body['subject'] = [
-                'reference' => 'Patient/' . $data['patient']['id'],
-                'display' => $data['patient']['name'],
+                'reference' => $subject,
             ];
             $body['encounter'] = [
-                'reference' => 'Encounter/' . $patient->RESOURCE_ID,
+                'reference' => $encounterReference,
             ];
             $body['performedPeriod'] = [
-                'start' => $patient->PERFORMEDSTART,
-                'end' => $patient->PERFORMEDEND,
+                'start' => $listdata->PERFORMEDSTART,
+                'end' => $listdata->PERFORMEDEND,
             ];
             $body['performer'] = [
                 [
                     'actor' => [
-                        'reference' => 'Practitioner/' . $data['performer']['id'],
+                        // 'reference' => 'Practitioner/' . $data['performer']['id'],
+                        'reference' => 'Practitioner/' . '10006926841',
                         'display' => $data['performer']['name'],
                     ],
                 ],
@@ -110,46 +135,90 @@ class PostProcedure extends BaseController
 
             $response = $this->satusehatClient->post('Procedure', $body);
             $responsecode = $response->getStatusCode();
+            $resource = json_decode($response->getBody());
+
             if ($responsecode === 429) {
                 $this->setRateLimitResult($response, $result);
-                $result['episode_id'] = $patient->EPISODE_ID;
-                $result['resource_type'] = 'Procedure';
-                $result['satusehat_id'] = null;
                 $batchResults[] = $result;
                 break;
             }
-            $response     = json_decode($response->getBody());
-
-            if (env('DEBUG', false) === true) {
-                return $this->response->setJSON($response);
-            }
 
             $result['upstream_status'] = $responsecode;
-            $resource = $response;
+
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($resource);
+            }
+
+            $issues = $resource->issue ?? [];
+            $messages = [];
+            $isDuplicate = false;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    $text = $issue->details->text ?? $issue->code ?? '';
+                    $diagnostics = $issue->diagnostics ?? '';
+                    $detail = trim($text . ' ' . $diagnostics);
+                    if ($detail !== '') {
+                        $messages[] = $detail;
+                    }
+
+                    if (($issue->code ?? null) === 'duplicate' || ($responsecode === 400 && strpos($detail, 'RuleNumber: 20002') !== false)) {
+                        $isDuplicate = true;
+                    }
+                }
+            }
+
+            if ($isDuplicate) {
+                [$lookup, $existing, $lookupDetail] = $this->resourceRecovery->findProcedure($listdata->ENCOUNTER_ID, $body);
+                $lookupStatus = $lookup->getStatusCode();
+                if ($lookupStatus === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                if ($existing === null) {
+                    $result['status']  = 'Check Failed';
+                    $result['message'] = 'Pencarian Procedure HTTP ' . $lookupStatus . '. ' . $lookupDetail;
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $resource = $existing;
+                $responsecode = $lookupStatus;
+            }
 
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'Procedure' || empty($resource->id)) {
-                $result['status']     = 'Upstream Error';
-                $result['episode_id'] = $patient->EPISODE_ID ?? null;
-                $result['resource_type'] = 'Procedure';
-                $result['message']    = substr($resource->issue[0]->details->text ?? 'Pengiriman Procedure gagal. HTTP ' . $responsecode, 0, 150);
-                
+                $detail = implode(' | ', $messages);
+                $result['status']  = 'Upstream Error';
+                $result['message'] = 'Pengiriman Procedure gagal. HTTP ' . $responsecode . '.' . ($detail !== '' ? ' ' . substr($detail, 0, 150) : '');
                 $batchResults[] = $result;
                 continue;
             }
 
-            $saved = $this->resourceLogModel->saveResource($patient, $body, $resource, $responsecode, env('CI_ENVIRONMENT'),'1');
+            $saved = $this->resourceLogModel->saveResource(
+                $listdata,
+                $body,
+                $resource,
+                $responsecode,
+                $this->environment,
+                '1'
+            );
 
-            $result['status']          = $saved ? 'Success'                                           : 'Log Failed';
-            $result['message']         = $saved ? 'Procedure berhasil dikirim dan log tersimpan.': 'Procedure sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+            $result['status']          = $saved ? 'Success' : 'Log Failed';
+            $result['message']         = $saved ? 'Procedure berhasil dikirim dan log tersimpan.' : 'Procedure sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+            if ($isDuplicate) {
+                $result['message'] = $saved ? 'Procedure yang sudah ada di SATUSEHAT berhasil dicatat di log.' : 'Procedure yang sudah ada ditemukan, tetapi log gagal disimpan.';
+            }
             $result['upstream_status'] = $responsecode;
-            $result['episode_id']      = $patient->EPISODE_ID ?? null;
+            $result['episode_id']      = $listdata->EPISODE_ID ?? null;
             $result['resource_type']   = $resource->resourceType;
             $result['satusehat_id']    = $resource->id;
 
             $batchResults[] = $result;
         }
 
-        return $this->response->setJSON(['results' => $batchResults]);
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
     }
 }
-

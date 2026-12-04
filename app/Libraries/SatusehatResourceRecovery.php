@@ -193,4 +193,72 @@ class SatusehatResourceRecovery
 
         return [$response, count($resources) === 1 ? reset($resources) : null];
     }
+
+    public function findProcedure(string $encounterId, array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('Procedure', [
+            'encounter' => $encounterId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ! is_array($entries) || ($bundle->type ?? null) !== 'searchset') {
+            return [$response, null, 'Respons pencarian bukan Bundle searchset yang valid.'];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null, 'Hasil pencarian masih memiliki halaman berikutnya.'];
+            }
+        }
+
+        $lastMatch = null;
+        $resourceCount = 0;
+        $encounterMatches = 0;
+        $subjectMatches = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                foreach ($resource->issue ?? [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null, 'Bundle pencarian memuat OperationOutcome error atau fatal.'];
+                    }
+                }
+                continue;
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'Procedure' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->encounter->reference ?? null) !== $body['encounter']['reference']) {
+                continue;
+            }
+
+            $encounterMatches++;
+            if (($resource->subject->reference ?? null) !== $body['subject']['reference']) {
+                continue;
+            }
+            $subjectMatches++;
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [$identifiers] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $lastMatch = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null, 'Jumlah entri pencarian tidak sesuai dengan Bundle.total.'];
+        }
+
+        if ($lastMatch === null) {
+            $detail = 'Entri: ' . $resourceCount . ', Encounter cocok: ' . $encounterMatches . ', pasien cocok: ' . $subjectMatches . ', identifier cocok: 0.';
+            return [$response, null, $detail];
+        }
+
+        return [$response, $lastMatch, null];
+    }
 }
