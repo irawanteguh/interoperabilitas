@@ -13,8 +13,9 @@
 
 ## Penulisan query model SATUSEHAT
 
+- Gunakan satu model utama khusus untuk setiap controller resource SATUSEHAT. Tempatkan query pengambilan data resource di model pasangannya, misalnya `PostObservation` memakai `ObservationModel` dan `PostDiagnosticReport` memakai `DiagnosticReportModel`. Model pendukung seperti `ResourceLogModel` dapat dipakai bersama.
 - Tulis query SQL setiap resource langsung di method model yang menjalankannya. Sebutkan nama tabel dan `JOIN` secara eksplisit di query tersebut, dan gunakan parameter binding untuk nilai filter seperti environment.
-- Jangan buat method publik yang hanya meneruskan nama tabel atau flag ke helper pembentuk SQL bersama. Untuk DiagnosticReport dan Observation, tulis query masing-masing langsung di `laporanradiologi()` dan `observasiradiologi()`.
+- Jangan buat method publik yang hanya meneruskan nama tabel atau flag ke helper pembentuk SQL bersama. Tulis query DiagnosticReport langsung di `DiagnosticReportModel::laporanradiologi()` dan query Observation di `ObservationModel::observasiradiologi()`.
 - Tulis query sebagai satu blok SQL utuh di setiap method. Jangan merakit atau menyisipkan fragmen SQL dari variabel, termasuk daftar kolom `SELECT`, klausa `JOIN`, atau kondisi `WHERE` yang ditambahkan berdasarkan flag. Tulis kolom dan `JOIN` Observation langsung di query DiagnosticReport jika diperlukan.
 
 ## Penulisan JOIN di query SQL
