@@ -25,16 +25,6 @@ class CompositionModel extends Model
 
                 AND EXISTS (
                     SELECT 1
-                    FROM SR01_GEN_PASIEN_MS P
-                    WHERE P.PASIEN_ID = E.PASIEN_ID
-                        AND P.LOKASI_ID = E.LOKASI_ID
-                        AND P.AKTIF = '1'
-                        AND P.ACC_SATUSEHAT = 'Y'
-                        AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
-                )
-
-                AND EXISTS (
-                    SELECT 1
                     FROM SR01_RESUME_MEDIS RM
                     WHERE RM.LOKASI_ID = E.LOKASI_ID
                         AND RM.EPISODE_ID = E.EPISODE_ID

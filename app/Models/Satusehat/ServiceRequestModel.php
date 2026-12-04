@@ -96,16 +96,6 @@ class ServiceRequestModel extends Model
             AND  A.EPISODE_ID='B126093298476'
             AND EXISTS (
                 SELECT 1
-                FROM SR01_GEN_PASIEN_MS P
-                WHERE P.LOKASI_ID = S.LOKASI_ID
-                    AND P.PASIEN_ID = S.PASIEN_ID
-                    AND P.AKTIF = '1'
-                    AND P.ACC_SATUSEHAT = 'Y'
-                    AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
-            )
-
-            AND EXISTS (
-                SELECT 1
                 FROM SR01_WORKLIST_RAD WR
                 WHERE WR.LOKASI_ID = '001'
                 AND WR.AKTIF = '1'

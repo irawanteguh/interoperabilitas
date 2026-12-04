@@ -111,6 +111,7 @@ foreach ($resultmodels as $listdata) {
 
 - Untuk resource lanjutan yang dikirim setelah Encounter tersedia, ambil `subject.reference` dari hasil GET `Encounter/{ENCOUNTER_ID}` pada environment yang sama. Aturan ini dikecualikan untuk EOC, Patient, dan Practitioner, serta belum berlaku saat membuat Encounter pertama kali.
 - Pada alur ini, model mengambil `ENCOUNTER_ID` dari tabel transaksi Encounter. Query model cukup memakai ID tersebut tanpa `JOIN` ke tabel pasien untuk mengambil subject. Gunakan referensi `Patient/{id}` dari respons Encounter pada production dan development.
+- Pemeriksaan ulang persetujuan pasien pada `SR01_GEN_PASIEN_MS` dengan pola `AND EXISTS` hanya berlaku untuk alur Encounter atau Patient bila diperlukan. Untuk resource yang menggunakan Encounter yang sudah tercatat, jangan tambahkan `JOIN` atau subquery `EXISTS` ke tabel pasien hanya untuk mengulang pemeriksaan `AKTIF`, `ACC_SATUSEHAT`, atau `ACC_SATUSEHAT_FASKES`.
 - Tangani HTTP `429` dengan `setRateLimitResult()` dan hentikan batch. Jika pencarian gagal, Encounter berbeda, atau referensi pasien kosong atau tidak valid, catat hasil item dan lanjutkan ke item berikutnya sebelum menyusun payload.
 
 ```php
