@@ -4,6 +4,7 @@ namespace App\Controllers\Restapi\Satusehat\DiagnosticReport;
 
 use App\Controllers\BaseController;
 use App\Libraries\SatusehatClient;
+use App\Libraries\SatusehatResourceRecovery;
 use App\Models\Satusehat\DiagnosticReportModel;
 use App\Models\Satusehat\ResourceLogModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -14,6 +15,7 @@ class PostDiagnosticReport extends BaseController
     private DiagnosticReportModel $diagnosticReportModel;
     private ResourceLogModel $resourceLogModel;
     private SatusehatClient $satusehatClient;
+    private SatusehatResourceRecovery $resourceRecovery;
     private string $environment;
     private bool $isDevelopment;
     private string $organizationId;
@@ -23,6 +25,7 @@ class PostDiagnosticReport extends BaseController
         $this->diagnosticReportModel = new DiagnosticReportModel();
         $this->resourceLogModel = new ResourceLogModel();
         $this->satusehatClient = new SatusehatClient();
+        $this->resourceRecovery = new SatusehatResourceRecovery($this->satusehatClient);
         $this->environment = env('CI_ENVIRONMENT');
         $this->isDevelopment = $this->environment === 'development';
         $this->organizationId = (new Satusehat())->organizationId;
@@ -53,9 +56,29 @@ class PostDiagnosticReport extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
+            $encounterResponse = $this->satusehatClient->get($encounterReference);
+            $encounterStatus = $encounterResponse->getStatusCode();
+
+            if ($encounterStatus === 429) {
+                $this->setRateLimitResult($encounterResponse, $result);
+                $batchResults[] = $result;
+                break;
+            }
+
+            $encounter = json_decode($encounterResponse->getBody());
+            $subject = $encounter->subject->reference ?? '';
+
+            if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+                $result['status']          = 'Upstream Error';
+                $result['message']         = 'Referensi pasien pada Encounter tidak lengkap atau tidak cocok. HTTP ' . $encounterStatus . '.';
+                $result['upstream_status'] = $encounterStatus;
+                $batchResults[] = $result;
+                continue;
+            }
+
             $observationReference = 'Observation/' . $listdata->OBSERVATION_ID;
             if (! $this->isDevelopment) {
-                $data['patient']['reference']   = 'Patient/' . $listdata->PATIENT_ID;
                 $data['performer']['reference'] = 'Practitioner/' . $listdata->PRACTITIONER_ID;
             } else {
                 $observationResponse = $this->satusehatClient->get($observationReference);
@@ -68,9 +91,8 @@ class PostDiagnosticReport extends BaseController
                 }
 
                 $observation = json_decode($observationResponse->getBody());
-                $subject = $observation->subject->reference ?? '';
                 $performer = $observation->performer[0]->reference ?? '';
-                if ($observationStatus !== 200 || ($observation->resourceType ?? null) !== 'Observation' || ($observation->id ?? null) !== $listdata->OBSERVATION_ID || ($observation->encounter->reference ?? null) !== 'Encounter/' . $listdata->ENCOUNTER_ID || ($observation->basedOn[0]->reference ?? null) !== 'ServiceRequest/' . $listdata->SERVICE_REQUEST_ID || ! preg_match('~\APatient/[A-Za-z0-9.-]{1,64}\z~', $subject) || ! preg_match('~\APractitioner/[A-Za-z0-9.-]{1,64}\z~', $performer)) {
+                if ($observationStatus !== 200 || ($observation->resourceType ?? null) !== 'Observation' || ($observation->id ?? null) !== $listdata->OBSERVATION_ID || ($observation->encounter->reference ?? null) !== $encounterReference || ($observation->basedOn[0]->reference ?? null) !== 'ServiceRequest/' . $listdata->SERVICE_REQUEST_ID || ($observation->subject->reference ?? null) !== $subject || ! is_string($performer) || ! preg_match('~\APractitioner/[A-Za-z0-9.-]{1,64}\z~', $performer)) {
                     $result['status']          = 'Upstream Error';
                     $result['message']         = 'Referensi Observation sandbox tidak lengkap atau tidak cocok. HTTP ' . $observationStatus . '.';
                     $result['upstream_status'] = $observationStatus;
@@ -78,7 +100,6 @@ class PostDiagnosticReport extends BaseController
                     continue;
                 }
 
-                $data['patient']['reference']   = $subject;
                 $data['performer']['reference'] = $performer;
             }
 
@@ -124,10 +145,10 @@ class PostDiagnosticReport extends BaseController
                 ],
             ];
             $body['subject'] = [
-                'reference' => $data['patient']['reference'],
+                'reference' => $subject,
             ];
             $body['encounter'] = [
-                'reference' => 'Encounter/' . $listdata->ENCOUNTER_ID,
+                'reference' => $encounterReference,
             ];
             $body['effectiveDateTime'] = $listdata->EFFECTIVE_DATETIME;
             $body['issued'] = $listdata->ISSUED;
@@ -167,9 +188,48 @@ class PostDiagnosticReport extends BaseController
                 return $this->response->setJSON($resource);
             }
 
+            $issues = $resource->issue ?? [];
+            $messages = [];
+            $isDuplicate = false;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    $text = $issue->details->text ?? $issue->code ?? '';
+                    $diagnostics = $issue->diagnostics ?? '';
+                    $detail = trim($text . ' ' . $diagnostics);
+                    if ($detail !== '') {
+                        $messages[] = $detail;
+                    }
+
+                    if (($issue->code ?? null) === 'duplicate' || ($responsecode === 400 && strpos($detail, 'Found duplicate: DiagnosticReport (RuleNumber: 20002)') !== false)) {
+                        $isDuplicate = true;
+                    }
+                }
+            }
+
+            if ($isDuplicate) {
+                [$lookup, $existing] = $this->resourceRecovery->findDiagnosticReport($listdata->ENCOUNTER_ID, $body);
+                $lookupStatus = $lookup->getStatusCode();
+                if ($lookupStatus === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                if ($existing === null) {
+                    $result['status']  = 'Check Failed';
+                    $result['message'] = 'DiagnosticReport belum ditemukan secara unik dengan Encounter, pasien, dan identifier yang sama. HTTP pencarian ' . $lookupStatus . '.';
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $resource = $existing;
+                $responsecode = $lookupStatus;
+            }
+
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'DiagnosticReport' || empty($resource->id)) {
-                $result['status'] = 'Upstream Error';
-                $result['message'] = 'Pengiriman DiagnosticReport gagal. HTTP ' . $responsecode . '.';
+                $detail = implode(' | ', $messages);
+                $result['status']  = 'Upstream Error';
+                $result['message'] = 'Pengiriman DiagnosticReport gagal. HTTP ' . $responsecode . '.' . ($detail !== '' ? ' ' . substr($detail, 0, 150) : '');
                 $batchResults[] = $result;
                 continue;
             }
@@ -185,6 +245,9 @@ class PostDiagnosticReport extends BaseController
 
             $result['status']          = $saved ? 'Success' : 'Log Failed';
             $result['message']         = $saved ? 'DiagnosticReport berhasil dikirim dan log tersimpan.' : 'DiagnosticReport sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+            if ($isDuplicate) {
+                $result['message'] = $saved ? 'DiagnosticReport yang sudah ada di SATUSEHAT berhasil dicatat di log.' : 'DiagnosticReport yang sudah ada ditemukan, tetapi log gagal disimpan.';
+            }
             $result['upstream_status'] = $responsecode;
             $result['episode_id']      = $listdata->EPISODE_ID ?? null;
             $result['resource_type']   = $resource->resourceType;

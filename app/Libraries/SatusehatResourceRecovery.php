@@ -322,4 +322,59 @@ class SatusehatResourceRecovery
 
         return [$response, count($resources) === 1 ? reset($resources) : null];
     }
+
+    public function findDiagnosticReport(string $encounterId, array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('DiagnosticReport', [
+            'encounter' => $encounterId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ! is_array($entries) || ($bundle->type ?? null) !== 'searchset') {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                foreach ($resource->issue ?? [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'DiagnosticReport' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->encounter->reference ?? null) !== $body['encounter']['reference'] || ($resource->subject->reference ?? null) !== $body['subject']['reference']) {
+                continue;
+            }
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [$identifiers] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
 }

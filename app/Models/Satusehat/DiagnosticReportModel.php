@@ -10,12 +10,11 @@ class DiagnosticReportModel extends Model
     {
         $query = <<<'SQL'
             SELECT
-                P.LOKASI_ID,
+                W.LOKASI_ID,
                 A.PASIEN_ID,
                 A.EPISODE_ID,
                 A.TRANS_CO,
                 A.TEST_ID,
-                P.SATUSEHAT_ID AS PATIENT_ID,
                 S.ENCOUNTER_ID,
                 S.RESOURCE_ID AS SERVICE_REQUEST_ID,
                 O.RESOURCE_ID AS OBSERVATION_ID,
@@ -34,16 +33,8 @@ class DiagnosticReportModel extends Model
                 R.EXPERTISE_TEXT_CONCLUSION AS CONCLUSION
             FROM WEB_CO_RAD_DT A
 
-            JOIN SR01_GEN_PASIEN_MS P
-                ON P.LOKASI_ID = '001'
-                AND P.PASIEN_ID = A.PASIEN_ID
-                AND P.AKTIF = '1'
-                AND P.ACC_SATUSEHAT = 'Y'
-                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
-                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
-
             JOIN SR01_WORKLIST_RAD_DT W
-                ON W.LOKASI_ID = P.LOKASI_ID
+                ON W.LOKASI_ID = '001'
                 AND W.AKTIF = '1'
                 AND W.EPISODE_ID = A.EPISODE_ID
                 AND W.TRANS_CO = A.TRANS_CO
@@ -56,22 +47,22 @@ class DiagnosticReportModel extends Model
                 ON D.DOKTER_ID = R.KODE_RADIOLOG
 
             JOIN SR01_GEN_USER_DATA U
-                ON U.LOKASI_ID = P.LOKASI_ID
+                ON U.LOKASI_ID = W.LOKASI_ID
                 AND U.DOKTER_ID = D.DOKTER_ID_RAD
                 AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN SR01_SATUSEHAT_MAPPING_RAD M
-                ON M.LOKASI_ID = P.LOKASI_ID
+                ON M.LOKASI_ID = W.LOKASI_ID
                 AND M.AKTIF = '1'
                 AND M.LAYAN_ID = A.TEST_ID
 
             JOIN SR01_SATUSEHAT_LOINC L
-                ON L.LOKASI_ID = P.LOKASI_ID
+                ON L.LOKASI_ID = W.LOKASI_ID
                 AND L.AKTIF = '1'
                 AND L.RS_ID = M.LOINC_ID
 
             JOIN SR01_SATUSEHAT_TRANS_SERVICEREQUEST S
-                ON S.LOKASI_ID = P.LOKASI_ID
+                ON S.LOKASI_ID = W.LOKASI_ID
                 AND S.PASIEN_ID = A.PASIEN_ID
                 AND S.EPISODE_ID = A.EPISODE_ID
                 AND S.LAYAN_ID = A.TEST_ID
@@ -100,8 +91,17 @@ class DiagnosticReportModel extends Model
                 AND R.EXPERTISE_TEXT_CONCLUSION IS NOT NULL
                 AND EXISTS (
                     SELECT 1
+                    FROM SR01_GEN_PASIEN_MS P
+                    WHERE P.LOKASI_ID = S.LOKASI_ID
+                        AND P.PASIEN_ID = S.PASIEN_ID
+                        AND P.AKTIF = '1'
+                        AND P.ACC_SATUSEHAT = 'Y'
+                        AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
+                )
+                AND EXISTS (
+                    SELECT 1
                     FROM SR01_WORKLIST_RAD WR
-                    WHERE WR.LOKASI_ID = P.LOKASI_ID
+                    WHERE WR.LOKASI_ID = W.LOKASI_ID
                         AND WR.AKTIF = '1'
                         AND WR.STATUS = '1'
                         AND WR.PASIEN_ID = A.PASIEN_ID
