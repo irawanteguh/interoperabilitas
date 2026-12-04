@@ -299,6 +299,7 @@ class PostEncounter extends BaseController
 
             $entries = $resource->entry ?? [];
             $hasError = false;
+            $isDuplicate = false;
             $issues   = $resource->issue ?? [];
             $messages = [];
 
@@ -317,76 +318,95 @@ class PostEncounter extends BaseController
 
                 }
 
-                if (($issue->code ?? null) === 'duplicate') {
-                    $result['status']  = 'Check Failed';
-                    $result['message'] = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
-                    $lookup            = null;
-                    $conditions        = null;
-
-                    $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
-                    if ($encounter !== null) {
-                        [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
-                    }
-
-                    $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
-                    if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
-                        $this->setRateLimitResult($lookup, $result);
-                        $batchResults[] = $result;
-                        break 2;
-                    }
-
-                    if ($encounter === null) {
-                        $batchResults[] = $result;
-                        continue 2;
-                    }
-
-                    if ($conditions === null || ($conditions === [] && !empty($encounter->diagnosis))) {
-                        $result['message']       = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
-                        $result['resource_type'] = 'Condition';
-                        $result['satusehat_id']  = $encounter->id;
-
-                        $batchResults[] = $result;
-                        continue 2;
-                    }
-
-                    $resources     = array_merge([$encounter], $conditions);
-                    $body          = [];
-                    $body['entry'] = [];
-                    $entries       = [];
-
-                    foreach ($resources as $resource) {
-                        $body['entry'][] = [
-                            'resource' => [
-                                'resourceType' => $resource->resourceType,
-                                'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
-                            ],
-                        ];
-                        $entries[] = (object) ['response' => (object) [
-                            'resourceType' => $resource->resourceType,
-                            'resourceID' => $resource->id,
-                            'status' => '200 OK',
-                            'lastModified' => $resource->meta->lastUpdated ?? null,
-                            'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
-                        ]];
-                    }
-
-                    $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1');
-
-                    foreach ($resources as $resource) {
-                        $result = [];
-
-                        $result['status'] = $saved ? 'Success' : 'Log Failed';
-                        $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
-                        $result['upstream_status'] = 200;
-                        $result['episode_id'] = $listdata->EPISODE_ID;
-                        $result['resource_type'] = $resource->resourceType;
-                        $result['satusehat_id'] = $resource->id;
-
-                        $batchResults[] = $result;
-                    }
-
-                    continue 2;
+                if (($resource->resourceType ?? null) === 'OperationOutcome' && ($issue->code ?? null) === 'duplicate') {
+                    $isDuplicate = true;
                 }
+            }
+
+            if ($isDuplicate) {
+                $result['status']  = 'Check Failed';
+                $result['message'] = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
+                $lookup            = null;
+                $conditions        = null;
+
+                $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                if ($encounter !== null) {
+                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
+                }
+
+                $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
+                if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                if ($encounter === null) {
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $diagnoses = $encounter->diagnosis ?? [];
+                $conditionsComplete = $conditions !== null && is_array($diagnoses);
+                $conditionReferences = [];
+                foreach ($conditions ?? [] as $condition) {
+                    $conditionReferences['Condition/' . $condition->id] = true;
+                }
+
+                foreach (is_array($diagnoses) ? $diagnoses : [] as $diagnosis) {
+                    $reference = $diagnosis->condition->reference ?? null;
+                    if (! is_string($reference) || ! isset($conditionReferences[$reference])) {
+                        $conditionsComplete = false;
+                        break;
+                    }
+                }
+
+                if (! $conditionsComplete) {
+                    $result['message']       = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
+                    $result['resource_type'] = 'Condition';
+                    $result['satusehat_id']  = $encounter->id;
+
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $resources     = array_merge([$encounter], $conditions);
+                $body          = [];
+                $body['entry'] = [];
+                $entries       = [];
+
+                foreach ($resources as $resource) {
+                    $body['entry'][] = [
+                        'resource' => [
+                            'resourceType' => $resource->resourceType,
+                            'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                        ],
+                    ];
+                    $entries[] = (object) ['response' => (object) [
+                        'resourceType' => $resource->resourceType,
+                        'resourceID' => $resource->id,
+                        'status' => '200 OK',
+                        'lastModified' => $resource->meta->lastUpdated ?? null,
+                        'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
+                    ]];
+                }
+
+                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1');
+
+                foreach ($resources as $resource) {
+                    $result = [];
+
+                    $result['status'] = $saved ? 'Success' : 'Log Failed';
+                    $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
+                    $result['upstream_status'] = 200;
+                    $result['episode_id'] = $listdata->EPISODE_ID;
+                    $result['resource_type'] = $resource->resourceType;
+                    $result['satusehat_id'] = $resource->id;
+
+                    $batchResults[] = $result;
+                }
+
+                continue;
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || $hasError) {
@@ -418,9 +438,11 @@ class PostEncounter extends BaseController
 
                 $result['status']          = $resourceStatus;
                 $result['message']         = $resourceResponse->status ?? 'Status resource tidak tersedia.';
-                if (! $saved && $resourceStatus >= 200 && $resourceStatus < 300) {
-                    $result['status']  = 'Log Failed';
-                    $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                if ($resourceStatus >= 200 && $resourceStatus < 300) {
+                    $result['status'] = $saved ? 'Success' : 'Log Failed';
+                    if (! $saved) {
+                        $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                    }
                 }
                 $result['upstream_status'] = $resourceStatus ?: $responsecode;
                 $result['episode_id']      = $listdata->EPISODE_ID ?? null;
@@ -699,6 +721,7 @@ class PostEncounter extends BaseController
 
             $entries = $resource->entry ?? [];
             $hasError = false;
+            $isDuplicate = false;
             $issues   = $resource->issue ?? [];
             $messages = [];
 
@@ -717,74 +740,93 @@ class PostEncounter extends BaseController
 
                 }
 
-                if (($issue->code ?? null) === 'duplicate') {
-                    $result['status']          = 'Check Failed';
-                    $result['message']         = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
-                    $lookup = null;
-                    $conditions = null;
-                    $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
-                    if ($encounter !== null) {
-                        [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
-                    }
-
-                    $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
-                    if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
-                        $this->setRateLimitResult($lookup, $result);
-                        $batchResults[] = $result;
-                        break 2;
-                    }
-
-                    if ($encounter === null) {
-                        $batchResults[] = $result;
-                        continue 2;
-                    }
-                    if ($conditions === null || ($conditions === [] && !empty($encounter->diagnosis))) {
-                        $result['message'] = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
-                        $result['resource_type'] = 'Condition';
-                        $result['satusehat_id'] = $encounter->id;
-
-                        $batchResults[] = $result;
-                        continue 2;
-                    }
-
-                    $resources = array_merge([$encounter], $conditions);
-                    $body = [];
-                    $body['entry'] = [];
-                    $entries   = [];
-
-                    foreach ($resources as $resource) {
-                        $body['entry'][] = [
-                            'resource' => [
-                                'resourceType' => $resource->resourceType,
-                                'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
-                            ],
-                        ];
-                        $entries[] = (object) ['response' => (object) [
-                            'resourceType' => $resource->resourceType,
-                            'resourceID' => $resource->id,
-                            'status' => '200 OK',
-                            'lastModified' => $resource->meta->lastUpdated ?? null,
-                            'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
-                        ]];
-                    }
-
-                    $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2');
-
-
-                    foreach ($resources as $resource) {
-                        $result = [];
-
-                        $result['status'] = $saved ? 'Success' : 'Log Failed';
-                        $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
-                        $result['upstream_status'] = 200;
-                        $result['episode_id'] = $listdata->EPISODE_ID;
-                        $result['resource_type'] = $resource->resourceType;
-                        $result['satusehat_id'] = $resource->id;
-                        $batchResults[] = $result;
-                    }
-
-                    continue 2;
+                if (($resource->resourceType ?? null) === 'OperationOutcome' && ($issue->code ?? null) === 'duplicate') {
+                    $isDuplicate = true;
                 }
+            }
+
+            if ($isDuplicate) {
+                $result['status']          = 'Check Failed';
+                $result['message']         = 'Encounter belum ditemukan secara unik. Periksa sebelum mengirim ulang.';
+                $lookup = null;
+                $conditions = null;
+                $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                if ($encounter !== null) {
+                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
+                }
+
+                $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
+                if ($lookup instanceof ResponseInterface && $result['upstream_status'] === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+
+                if ($encounter === null) {
+                    $batchResults[] = $result;
+                    continue;
+                }
+                $diagnoses = $encounter->diagnosis ?? [];
+                $conditionsComplete = $conditions !== null && is_array($diagnoses);
+                $conditionReferences = [];
+                foreach ($conditions ?? [] as $condition) {
+                    $conditionReferences['Condition/' . $condition->id] = true;
+                }
+
+                foreach (is_array($diagnoses) ? $diagnoses : [] as $diagnosis) {
+                    $reference = $diagnosis->condition->reference ?? null;
+                    if (! is_string($reference) || ! isset($conditionReferences[$reference])) {
+                        $conditionsComplete = false;
+                        break;
+                    }
+                }
+
+                if (! $conditionsComplete) {
+                    $result['message'] = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
+                    $result['resource_type'] = 'Condition';
+                    $result['satusehat_id'] = $encounter->id;
+
+                    $batchResults[] = $result;
+                    continue;
+                }
+
+                $resources = array_merge([$encounter], $conditions);
+                $body = [];
+                $body['entry'] = [];
+                $entries   = [];
+
+                foreach ($resources as $resource) {
+                    $body['entry'][] = [
+                        'resource' => [
+                            'resourceType' => $resource->resourceType,
+                            'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                        ],
+                    ];
+                    $entries[] = (object) ['response' => (object) [
+                        'resourceType' => $resource->resourceType,
+                        'resourceID' => $resource->id,
+                        'status' => '200 OK',
+                        'lastModified' => $resource->meta->lastUpdated ?? null,
+                        'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
+                    ]];
+                }
+
+                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2');
+
+
+                foreach ($resources as $resource) {
+                    $result = [];
+
+                    $result['status'] = $saved ? 'Success' : 'Log Failed';
+                    $result['message'] = $saved ? 'Resource sudah ada. Log lokal berhasil dipulihkan.' : 'Log gagal disimpan. Periksa sebelum mengirim ulang.';
+                    $result['upstream_status'] = 200;
+                    $result['episode_id'] = $listdata->EPISODE_ID;
+                    $result['resource_type'] = $resource->resourceType;
+                    $result['satusehat_id'] = $resource->id;
+                    $batchResults[] = $result;
+                }
+
+                continue;
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || $hasError) {
@@ -816,9 +858,11 @@ class PostEncounter extends BaseController
 
                 $result['status']          = $resourceStatus;
                 $result['message']         = $resourceResponse->status ?? 'Status resource tidak tersedia.';
-                if (! $saved && $resourceStatus >= 200 && $resourceStatus < 300) {
-                    $result['status']  = 'Log Failed';
-                    $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                if ($resourceStatus >= 200 && $resourceStatus < 300) {
+                    $result['status'] = $saved ? 'Success' : 'Log Failed';
+                    if (! $saved) {
+                        $result['message'] = 'Resource sudah dibuat, tetapi log gagal disimpan. Periksa sebelum mengirim ulang.';
+                    }
                 }
                 $result['upstream_status'] = $resourceStatus ?: $responsecode;
                 $result['episode_id']      = $listdata->EPISODE_ID ?? null;
@@ -834,4 +878,5 @@ class PostEncounter extends BaseController
             'results' => $batchResults,
         ]);
     }
+
 }
