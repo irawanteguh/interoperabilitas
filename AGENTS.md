@@ -13,7 +13,7 @@
 
 ## Penulisan query model SATUSEHAT
 
-- Urutkan hasil query batch dengan `ORDER BY CREATED_DATE DESC` sebagai urutan utama, lalu gunakan `FETCH FIRST 10 ROWS ONLY`. Jika query mengelompokkan baris, gunakan `MAX(CREATED_DATE)` untuk mengurutkan berdasarkan tanggal terbaru dalam setiap kelompok. Kembalikan hasil `getResult()` langsung dari method model. Lakukan pengelompokan atau pengurutan yang diperlukan di SQL, tanpa perulangan atau pengurutan ulang hasil query di PHP pada model.
+- Urutkan hasil query batch dengan `ORDER BY CREATED_DATE DESC` sebagai urutan utama, lalu gunakan `FETCH FIRST 10 ROWS ONLY`. Untuk query dengan `GROUP BY`, gunakan `ORDER BY MAX(A.CREATED_DATE) DESC NULLS LAST` sebagai urutan utama dan sesuaikan alias `A` dengan tabel sumber tanggal. Kembalikan hasil `getResult()` langsung dari method model. Lakukan pengelompokan atau pengurutan yang diperlukan di SQL, tanpa perulangan atau pengurutan ulang hasil query di PHP pada model.
 
 - Gunakan satu model utama khusus untuk setiap controller resource SATUSEHAT. Tempatkan query pengambilan data resource di model pasangannya, misalnya `PostObservation` memakai `ObservationModel` dan `PostDiagnosticReport` memakai `DiagnosticReportModel`. Model pendukung seperti `ResourceLogModel` dapat dipakai bersama.
 - Tulis query SQL setiap resource langsung di method model yang menjalankannya. Sebutkan nama tabel dan `JOIN` secara eksplisit di query tersebut, dan gunakan parameter binding untuk nilai filter seperti environment.
@@ -250,6 +250,8 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 ```
 
 ## Penyimpanan log resource
+
+- Untuk `ServiceRequest`, gunakan `JENIS = '1'` untuk order radiologi dan `JENIS = '2'` untuk order laboratorium. Gunakan nilai yang sama saat memeriksa log pengiriman di query model dan saat memanggil `saveResource()`.
 
 - Setelah respons pembuatan resource lolos validasi, panggil `$this->resourceLogModel->saveResource()` dengan data item, payload, resource yang dikembalikan upstream, kode HTTP, `$this->environment`, dan nilai `jenis` yang sesuai dengan layanan.
 - Gunakan status `Success` jika log tersimpan dan `Log Failed` jika resource sudah dibuat tetapi log gagal disimpan. Pada kedua kondisi, sertakan kode HTTP dan ID resource dari upstream. Tambahkan hasil ke `$batchResults`.

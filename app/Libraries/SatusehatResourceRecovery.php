@@ -443,6 +443,475 @@ class SatusehatResourceRecovery
         return [$response, count($resources) === 1 ? reset($resources) : null];
     }
 
+    public function findQuestionnaireResponse(string $encounterId, array $body): array
+    {
+        $expectedGroup = $body['item'][0];
+        $expectedItem = $expectedGroup['item'][0];
+        $response = $this->client->get('QuestionnaireResponse', [
+            'patient' => substr($body['subject']['reference'], strlen('Patient/')),
+            'encounter' => $encounterId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'QuestionnaireResponse' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->encounter->reference ?? null) !== $body['encounter']['reference'] || ($resource->subject->reference ?? null) !== $body['subject']['reference']) {
+                continue;
+            }
+
+            if (($resource->questionnaire ?? null) !== $body['questionnaire'] || ($resource->status ?? null) !== $body['status']) {
+                continue;
+            }
+
+            foreach (is_array($resource->item ?? null) ? $resource->item : [] as $group) {
+                if (($group->linkId ?? null) !== $expectedGroup['linkId'] || ! is_array($group->item ?? null)) {
+                    continue;
+                }
+
+                foreach ($group->item as $item) {
+                    if (($item->linkId ?? null) === $expectedItem['linkId'] && is_array($item->answer ?? null) && count($item->answer) === 1 && ($item->answer[0]->valueBoolean ?? null) === $expectedItem['answer'][0]['valueBoolean']) {
+                        $resources[$resource->id] = $resource;
+                        break 2;
+                    }
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findSpecimen(string $serviceRequestId, array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('Specimen', [
+            'request' => $serviceRequestId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'Specimen' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->subject->reference ?? null) !== $body['subject']['reference']) {
+                continue;
+            }
+
+            $requests = $resource->request ?? [];
+            if (! is_array($requests) || ! in_array($body['request'][0]['reference'], array_column($requests, 'reference'), true)) {
+                continue;
+            }
+
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findImmunization(array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('Immunization', [
+            'patient' => substr($body['patient']['reference'], strlen('Patient/')),
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'Immunization' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->encounter->reference ?? null) !== $body['encounter']['reference'] || ($resource->patient->reference ?? null) !== $body['patient']['reference']) {
+                continue;
+            }
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findAllergyIntolerance(array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('AllergyIntolerance', [
+            'patient' => substr($body['patient']['reference'], strlen('Patient/')),
+            'code' => $body['code']['coding'][0]['code'],
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'AllergyIntolerance' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->patient->reference ?? null) !== $body['patient']['reference']) {
+                continue;
+            }
+
+            $coding = $resource->code->coding ?? [];
+            $allergyCode = $body['code']['coding'][0];
+            $hasMatchingCode = false;
+            foreach (is_array($coding) ? $coding : [] as $candidate) {
+                if (($candidate->system ?? null) === $allergyCode['system'] && ($candidate->code ?? null) === $allergyCode['code']) {
+                    $hasMatchingCode = true;
+                    break;
+                }
+            }
+
+            if (! $hasMatchingCode || ! in_array('active', array_column((array) ($resource->clinicalStatus->coding ?? []), 'code'), true) || ! in_array('confirmed', array_column((array) ($resource->verificationStatus->coding ?? []), 'code'), true)) {
+                continue;
+            }
+
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findMedication(array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('Medication', [
+            'identifier' => $identifier['system'] . '|' . $identifier['value'],
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'Medication' || ! is_string($resource->id ?? null) || $resource->id === '') {
+                continue;
+            }
+
+            $coding = $resource->code->coding ?? [];
+            $expectedCode = $body['code']['coding'][0];
+            $hasMatchingCode = false;
+            foreach (is_array($coding) ? $coding : [] as $candidate) {
+                if (($candidate->system ?? null) === $expectedCode['system'] && ($candidate->code ?? null) === $expectedCode['code']) {
+                    $hasMatchingCode = true;
+                    break;
+                }
+            }
+
+            if (! $hasMatchingCode || ($resource->status ?? null) !== 'active') {
+                continue;
+            }
+
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findMedicationRequest(string $encounterId, array $body): array
+    {
+        $identifier = $body['identifier'][1];
+        $response = $this->client->get('MedicationRequest', [
+            'subject' => substr($body['subject']['reference'], strlen('Patient/')),
+            'encounter' => $encounterId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'MedicationRequest' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->encounter->reference ?? null) !== $body['encounter']['reference'] || ($resource->subject->reference ?? null) !== $body['subject']['reference'] || ($resource->medicationReference->reference ?? null) !== $body['medicationReference']['reference']) {
+                continue;
+            }
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
+    public function findMedicationDispense(string $medicationRequestId, array $body): array
+    {
+        $identifier = $body['identifier'][1];
+        $response = $this->client->get('MedicationDispense', [
+            'subject' => substr($body['subject']['reference'], strlen('Patient/')),
+            'prescription' => $medicationRequestId,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resources = [];
+        $resourceCount = 0;
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            if (! is_object($resource)) {
+                return [$response, null];
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'MedicationDispense' || ! is_string($resource->id ?? null) || $resource->id === '' || ($resource->context->reference ?? null) !== $body['context']['reference'] || ($resource->subject->reference ?? null) !== $body['subject']['reference']) {
+                continue;
+            }
+
+            $prescriptions = $resource->authorizingPrescription ?? [];
+            if (! is_array($prescriptions) || ! in_array($body['authorizingPrescription'][0]['reference'], array_column($prescriptions, 'reference'), true) || ($resource->medicationReference->reference ?? null) !== $body['medicationReference']['reference']) {
+                continue;
+            }
+
+
+            $identifiers = $resource->identifier ?? [];
+            foreach (is_array($identifiers) ? $identifiers : [] as $candidate) {
+                if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
+                    $resources[$resource->id] = $resource;
+                    break;
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($resources) === 1 ? reset($resources) : null];
+    }
+
     public function findDiagnosticReport(string $encounterId, array $body): array
     {
         $identifier = $body['identifier'][0];

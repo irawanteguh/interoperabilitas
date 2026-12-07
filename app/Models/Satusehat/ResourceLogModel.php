@@ -10,12 +10,19 @@ class ResourceLogModel extends Model
         'Encounter'        => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
         'Condition'        => 'SR01_SATUSEHAT_TRANS_CONDITION',
         'ServiceRequest'   => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
+        'Specimen'         => 'SR01_SATUSEHAT_TRANS_SPECIMEN',
+        'Immunization'     => 'SR01_SATUSEHAT_TRANS_IMMUNIZATION',
+        'AllergyIntolerance' => 'SR01_SATUSEHAT_TRANS_ALLERGY',
+        'Medication'      => 'SR01_SATUSEHAT_TRANS_MEDICATION',
+        'MedicationRequest' => 'SR01_SATUSEHAT_TRANS_MEDICATIONREQ',
+        'MedicationDispense' => 'SR01_SATUSEHAT_TRANS_MEDICATIONDISP',
         'Procedure'        => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
         'DiagnosticReport' => 'SR01_SATUSEHAT_TRANS_DIAGNOSTICREPORT',
         'Observation'      => 'SR01_SATUSEHAT_TRANS_OBSERVATION',
         'Composition'      => 'SR01_SATUSEHAT_TRANS_COMPOSITION',
         'CarePlan'         => 'SR01_SATUSEHAT_TRANS_CAREPLAN',
         'ClinicalImpression' => 'SR01_SATUSEHAT_TRANS_CLINICALIMP',
+        'QuestionnaireResponse' => 'SR01_SATUSEHAT_TRANS_QUESTIONNAIRE',
     ];
 
     public function saveResource(object $patient, array $payload, object $resource, int $status, string $environment, string $jenis = '1'): bool
@@ -65,12 +72,17 @@ class ResourceLogModel extends Model
                 $encounterId = $id;
             }
 
+            $localIdentifier = $patient->EPISODE_ID;
+            if ($type === 'QuestionnaireResponse' && ($resource['questionnaire'] ?? null) === 'https://fhir.kemkes.go.id/Questionnaire/Q0014') {
+                $localIdentifier = 'Q0014-' . $patient->EPISODE_ID;
+            }
+
             $logs[] = [
                 'RESOURCE_TYPE' => $type,
                 'LOKASI_ID'     => $patient->LOKASI_ID ?? '001',
                 'PASIEN_ID'     => $patient->PASIEN_ID,
                 'EPISODE_ID'    => $patient->EPISODE_ID,
-                'IDENTIFIER'    => $resource['identifier'][0]['value'] ?? $patient->EPISODE_ID,
+                'IDENTIFIER'    => $resource['identifier'][in_array($type, ['MedicationRequest', 'MedicationDispense'], true) ? 1 : 0]['value'] ?? $resource['identifier']['value'] ?? $localIdentifier,
                 'DOKTER_ID'     => $patient->DOKTER_ID ?? null,
                 'LOCATION'      => $location,
                 'RESOURCE_ID'   => $id,
@@ -83,13 +95,27 @@ class ResourceLogModel extends Model
                 'AKTIF'         => '1',
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
-            if (in_array($type, ['ServiceRequest', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'ClinicalImpression'], true)) {
+            if ($type === 'Medication') {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
-                if (!in_array($type, ['Composition', 'CarePlan', 'ClinicalImpression'], true)) {
+                $encounterId = $patient->ENCOUNTER_ID ?? null;
+                if (! is_string($encounterId) || ! preg_match('~\A[A-Za-z0-9.-]{1,64}\z~', $encounterId)) {
+                    return false;
+                }
+
+                $logs[$logIndex]['ENCOUNTER_ID'] = $encounterId;
+            }
+
+            if (in_array($type, ['ServiceRequest', 'Specimen', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
+                $logIndex = count($logs) - 1;
+                unset($logs[$logIndex]['LOCATION']);
+                if (!in_array($type, ['Specimen', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
                     $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
                 }
-                $reference = $resource['encounter']['reference'] ?? '';
+                $reference = $type === 'Specimen' ? 'Encounter/' . ($patient->ENCOUNTER_ID ?? '') : ($resource['encounter']['reference'] ?? '');
+                if ($type === 'MedicationDispense') {
+                    $reference = $resource['context']['reference'] ?? '';
+                }
                 if (!preg_match('~\AEncounter/([A-Za-z0-9.-]{1,64})\z~', $reference, $matches)) {
                     return false;
                 }
