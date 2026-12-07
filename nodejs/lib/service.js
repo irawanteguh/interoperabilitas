@@ -5,7 +5,7 @@ process.loadEnvFile(path.resolve(__dirname, '..', '..', '.env'));
 
 function startService(configuration) {
     const intervalMs = configuration.intervalMs ?? 60_000;
-    const baseUrl    = process.env.SATUSEHAT_SYNC_BASE_URL || '`http://192.168.200.41:8080/interoperabilitas/public/index.php/restapi/satusehat/';
+    const baseUrl    = process.env.SATUSEHAT_SYNC_BASE_URL || 'http://192.168.200.41:8080/interoperabilitas/public/index.php/restapi/satusehat/';
     const token      = process.env.SATUSEHAT_TOKEN?.trim();
     const mode       = (process.env.CI_ENVIRONMENT || 'production').toUpperCase();
     const debug      = process.env.DEBUG?.trim().toLowerCase() === 'true';
