@@ -13,6 +13,8 @@
 
 ## Penulisan query model SATUSEHAT
 
+- Urutkan hasil query batch dengan `ORDER BY CREATED_DATE DESC` sebagai urutan utama, lalu gunakan `FETCH FIRST 10 ROWS ONLY`. Jika query mengelompokkan baris, gunakan `MAX(CREATED_DATE)` untuk mengurutkan berdasarkan tanggal terbaru dalam setiap kelompok. Kembalikan hasil `getResult()` langsung dari method model. Lakukan pengelompokan atau pengurutan yang diperlukan di SQL, tanpa perulangan atau pengurutan ulang hasil query di PHP pada model.
+
 - Gunakan satu model utama khusus untuk setiap controller resource SATUSEHAT. Tempatkan query pengambilan data resource di model pasangannya, misalnya `PostObservation` memakai `ObservationModel` dan `PostDiagnosticReport` memakai `DiagnosticReportModel`. Model pendukung seperti `ResourceLogModel` dapat dipakai bersama.
 - Tulis query SQL setiap resource langsung di method model yang menjalankannya. Sebutkan nama tabel dan `JOIN` secara eksplisit di query tersebut, dan gunakan parameter binding untuk nilai filter seperti environment.
 - Jangan buat method publik yang hanya meneruskan nama tabel atau flag ke helper pembentuk SQL bersama. Tulis query DiagnosticReport langsung di `DiagnosticReportModel::laporanradiologi()` dan query Observation di `ObservationModel::observasiradiologi()`.

@@ -7,13 +7,15 @@ use CodeIgniter\Model;
 class ResourceLogModel extends Model
 {
     private const TABLES = [
-        'Encounter' => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
-        'Condition' => 'SR01_SATUSEHAT_TRANS_CONDITION',
-        'ServiceRequest' => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
-        'Procedure' => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
+        'Encounter'        => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
+        'Condition'        => 'SR01_SATUSEHAT_TRANS_CONDITION',
+        'ServiceRequest'   => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
+        'Procedure'        => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
         'DiagnosticReport' => 'SR01_SATUSEHAT_TRANS_DIAGNOSTICREPORT',
-        'Observation' => 'SR01_SATUSEHAT_TRANS_OBSERVATION',
-        'Composition' => 'SR01_SATUSEHAT_TRANS_COMPOSITION',
+        'Observation'      => 'SR01_SATUSEHAT_TRANS_OBSERVATION',
+        'Composition'      => 'SR01_SATUSEHAT_TRANS_COMPOSITION',
+        'CarePlan'         => 'SR01_SATUSEHAT_TRANS_CAREPLAN',
+        'ClinicalImpression' => 'SR01_SATUSEHAT_TRANS_CLINICALIMP',
     ];
 
     public function saveResource(object $patient, array $payload, object $resource, int $status, string $environment, string $jenis = '1'): bool
@@ -81,10 +83,10 @@ class ResourceLogModel extends Model
                 'AKTIF'         => '1',
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
-            if (in_array($type, ['ServiceRequest', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition'], true)) {
+            if (in_array($type, ['ServiceRequest', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'ClinicalImpression'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
-                if ($type !== 'Composition') {
+                if (!in_array($type, ['Composition', 'CarePlan', 'ClinicalImpression'], true)) {
                     $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
                 }
                 $reference = $resource['encounter']['reference'] ?? '';

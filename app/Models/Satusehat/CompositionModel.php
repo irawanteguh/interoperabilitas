@@ -43,7 +43,7 @@ class CompositionModel extends Model
                         AND C.ENVIRONMENT = E.ENVIRONMENT
                 )
 
-            ORDER BY E.EPISODE_ID DESC, E.RESOURCE_ID ASC
+            ORDER BY E.CREATED_DATE DESC, E.RESOURCE_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
 
