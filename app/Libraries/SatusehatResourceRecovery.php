@@ -36,10 +36,10 @@ class SatusehatResourceRecovery
         return $resource;
     }
 
-    public function findConditions(string $episodeId): array
+    public function findConditions(object $encounter): array
     {
         $response = $this->client->get('Condition', [
-            'identifier' => $episodeId,
+            'encounter' => $encounter->id,
         ]);
 
         $responsecode = $response->getStatusCode();
@@ -74,14 +74,33 @@ class SatusehatResourceRecovery
             if (($resource->resourceType ?? null) !== 'Condition' || ! is_string($resource->id ?? null) || $resource->id === '') {
                 return [$response, null];
             }
-            $resources[] = $resource;
+            if (isset($resources['Condition/' . $resource->id])) {
+                return [$response, null];
+            }
+            $resources['Condition/' . $resource->id] = $resource;
         }
 
         if (isset($bundle->total) && $bundle->total !== $resourceCount) {
             return [$response, null];
         }
 
-        return [$response, $resources];
+        $diagnoses = $encounter->diagnosis ?? [];
+        $subject = $encounter->subject->reference ?? null;
+        if (! is_array($diagnoses) || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+            return [$response, null];
+        }
+
+        $conditions = [];
+        foreach ($diagnoses as $diagnosis) {
+            $reference = $diagnosis->condition->reference ?? null;
+            $condition = is_string($reference) ? ($resources[$reference] ?? null) : null;
+            if ($condition === null || ($condition->encounter->reference ?? null) !== 'Encounter/' . $encounter->id || ($condition->subject->reference ?? null) !== $subject) {
+                return [$response, null];
+            }
+            $conditions[$reference] = $condition;
+        }
+
+        return [$response, array_values($conditions)];
     }
 
     public function findComposition(string $encounterId, array $body): array

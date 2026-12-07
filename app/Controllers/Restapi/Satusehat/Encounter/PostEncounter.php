@@ -331,7 +331,7 @@ class PostEncounter extends BaseController
 
                 $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                 if ($encounter !== null) {
-                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
+                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($encounter);
                 }
 
                 $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
@@ -346,24 +346,8 @@ class PostEncounter extends BaseController
                     continue;
                 }
 
-                $diagnoses = $encounter->diagnosis ?? [];
-                $conditionsComplete = $conditions !== null && is_array($diagnoses);
-                $conditionReferences = [];
-                foreach ($conditions ?? [] as $condition) {
-                    $conditionReferences['Condition/' . $condition->id] = true;
-                }
-
-                foreach (is_array($diagnoses) ? $diagnoses : [] as $diagnosis) {
-                    $reference = $diagnosis->condition->reference ?? null;
-                    if (! is_string($reference) || ! isset($conditionReferences[$reference])) {
-                        $conditionsComplete = false;
-                        break;
-                    }
-                }
-
-                if (! $conditionsComplete) {
+                if ($conditions === null) {
                     $result['message']       = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
-                    $result['resource_type'] = 'Condition';
                     $result['satusehat_id']  = $encounter->id;
 
                     $batchResults[] = $result;
@@ -752,7 +736,7 @@ class PostEncounter extends BaseController
                 $conditions = null;
                 $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                 if ($encounter !== null) {
-                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($listdata->EPISODE_ID);
+                    [$lookup, $conditions] = $this->resourceRecovery->findConditions($encounter);
                 }
 
                 $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
@@ -766,24 +750,8 @@ class PostEncounter extends BaseController
                     $batchResults[] = $result;
                     continue;
                 }
-                $diagnoses = $encounter->diagnosis ?? [];
-                $conditionsComplete = $conditions !== null && is_array($diagnoses);
-                $conditionReferences = [];
-                foreach ($conditions ?? [] as $condition) {
-                    $conditionReferences['Condition/' . $condition->id] = true;
-                }
-
-                foreach (is_array($diagnoses) ? $diagnoses : [] as $diagnosis) {
-                    $reference = $diagnosis->condition->reference ?? null;
-                    if (! is_string($reference) || ! isset($conditionReferences[$reference])) {
-                        $conditionsComplete = false;
-                        break;
-                    }
-                }
-
-                if (! $conditionsComplete) {
+                if ($conditions === null) {
                     $result['message'] = 'Encounter ditemukan, tetapi pencarian Condition belum lengkap. Log belum disimpan.';
-                    $result['resource_type'] = 'Condition';
                     $result['satusehat_id'] = $encounter->id;
 
                     $batchResults[] = $result;
