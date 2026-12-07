@@ -189,7 +189,7 @@ class EncounterModel extends Model
                 )
 
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
-            FETCH FIRST 1 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$env])->getResult();
@@ -296,7 +296,7 @@ class EncounterModel extends Model
                 )
 
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
-            FETCH FIRST 1 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$env])->getResult();
