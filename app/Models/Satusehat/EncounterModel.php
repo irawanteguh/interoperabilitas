@@ -3,7 +3,6 @@
 namespace App\Models\Satusehat;
 
 use CodeIgniter\Model;
-use RuntimeException;
 
 class EncounterModel extends Model
 {
@@ -188,12 +187,6 @@ class EncounterModel extends Model
                         AND E.JENIS = '1'
                         AND E.ENVIRONMENT = ?
                 )
-                AND EXISTS (
-                    SELECT 1
-                    FROM WEB_CO_ALERGI_DT B
-                    WHERE B.PASIEN_ID = A.PASIEN_ID
-                        AND UPPER(B.ALERGI) LIKE '%UDANG%'
-                )
 
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
             FETCH FIRST 10 ROWS ONLY
@@ -300,15 +293,6 @@ class EncounterModel extends Model
                         AND E.AKTIF = '1'
                         AND E.JENIS = '2'
                         AND E.ENVIRONMENT = ?
-                )
-            
-                AND EXISTS (
-                    SELECT 1
-                    FROM WEB_CO_LAB_DT E
-                    WHERE E.PASIEN_ID = A.PASIEN_ID
-                        AND E.EPISODE_ID = A.EPISODE_ID
-                        AND E.SHOW_ITEM = '1'
-                        AND E.TEST_ID IN ('LPK122','XELEKT000000010')
                 )
 
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC

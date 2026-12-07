@@ -3,7 +3,6 @@
 namespace App\Models\Satusehat;
 
 use CodeIgniter\Model;
-use RuntimeException;
 
 class EocModel extends Model
 {
