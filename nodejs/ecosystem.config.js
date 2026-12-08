@@ -45,6 +45,13 @@ module.exports = {
             instances: 1,
         },
         {
+            name: 'interoperabilitas-encounter-ri',
+            cwd: __dirname,
+            script: './encounter_ri.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-encounter-rj',
             cwd: __dirname,
             script: './encounter_rj.js',

@@ -24,8 +24,14 @@ class SatusehatResourceRecovery
         $bundle = json_decode($response->getBody());
         $entries = $bundle->entry ?? [];
 
-        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ! is_array($entries) || ($bundle->total ?? null) !== 1 || count($entries) !== 1) {
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries) || ($bundle->total ?? null) !== 1 || count($entries) !== 1) {
             return null;
+        }
+
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return null;
+            }
         }
 
         $resource = $entries[0]->resource ?? null;

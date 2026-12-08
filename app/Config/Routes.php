@@ -34,6 +34,7 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('questionnaireResponseMalnutrisiRJ', 'Restapi\Satusehat\QuestionnaireResponse\PostQuestionnaireResponse::QuestionnaireResponseMalnutrisiRJ');
     $routes->post('clinicalimpressionrj', 'Restapi\Satusehat\ClinicalImpression\PostClinicalImpression::ClinicalImpressionRJ');
     $routes->post('encounterigd', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterIGD');
+    $routes->post('encounterri', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRI');
     $routes->post('eocanc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
     $routes->post('servicerequestrad', 'Restapi\Satusehat\ServiceRequest\PostServiceRequest::ServiceRequestRAD');
     $routes->post('servicerequestlab', 'Restapi\Satusehat\ServiceRequest\PostServiceRequest::ServiceRequestLAB');
