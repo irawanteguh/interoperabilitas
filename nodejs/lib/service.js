@@ -90,18 +90,22 @@ function startService(configuration) {
 
     async function runJob(job) {
         if (job.running) return;
-        
+
+        const startedAt = performance.now();
         job.running = true;
-        job.retryDelayMs = intervalMs;
+        job.retryDelayMs = 0;
         job.lines   = [];
         
         try {
             await callService(job);
         } finally {
             job.running = false;
-            job.nextJobAt = Date.now() + job.retryDelayMs;
+            const elapsedMs = performance.now() - startedAt;
+            const intervalDelayMs = job.intervalFromStart ? Math.max(0, intervalMs - elapsedMs) : intervalMs;
+            const delayMs = Math.ceil(Math.max(intervalDelayMs, job.retryDelayMs));
+            job.nextJobAt = Date.now() + delayMs;
             render();
-            setTimeout(() => runJob(job), job.retryDelayMs);
+            setTimeout(() => runJob(job), delayMs);
         }
     }
 

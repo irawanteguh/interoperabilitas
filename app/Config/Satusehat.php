@@ -13,16 +13,16 @@ class Satusehat
     public string $clientId;
     public string $clientSecret;
 
-    public function __construct()
+    public function __construct(?string $environment = null)
     {
-        $environment = env('CI_ENVIRONMENT');
+        $environment = $environment ?? env('CI_ENVIRONMENT');
         $profiles = [
             'development' => 'SATUSEHAT_DEV_',
             'production' => 'SATUSEHAT_PROD_',
         ];
 
         if (! is_string($environment) || ! isset($profiles[$environment])) {
-            throw new RuntimeException('Set CI_ENVIRONMENT to development or production for SATUSEHAT.');
+            throw new RuntimeException('Set the SATUSEHAT environment to development or production.');
         }
 
         $prefix = $profiles[$environment];

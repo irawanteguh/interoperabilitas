@@ -85,6 +85,26 @@ class SatusehatClient
         ]);
     }
 
+    public function patch(string $path, array $payload): ResponseInterface
+    {
+        return $this->requestFhir('PATCH', $path, [
+            'headers' => ['Content-Type' => 'application/json-patch+json'],
+            'body' => json_encode($payload, JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    public function put(string $path, array $payload): ResponseInterface
+    {
+        if ($path !== ($payload['resourceType'] ?? '') . '/' . ($payload['id'] ?? '')) {
+            throw new InvalidArgumentException('FHIR resourceType and id must match the PUT path.');
+        }
+
+        return $this->requestFhir('PUT', $path, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => json_encode($payload, JSON_THROW_ON_ERROR),
+        ]);
+    }
+
     public function postBundle(array $body): ResponseInterface
     {
         if (($body['resourceType'] ?? null) !== 'Bundle') {

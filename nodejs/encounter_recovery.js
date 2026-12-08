@@ -1,0 +1,11 @@
+'use strict';
+
+const { startService } = require('./lib/service');
+
+startService({
+    endpoint  : 'encounter_recovery',
+    controller: 'PostEncounterRecovery',
+    action    : 'recover',
+    intervalMs: 60_000,
+    intervalFromStart: true,
+});

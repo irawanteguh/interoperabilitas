@@ -12,6 +12,9 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('procedurerad', 'Restapi\Satusehat\Procedure\PostProcedure::ProcedureRAD');
     $routes->post('diagnosticreportrad', 'Restapi\Satusehat\DiagnosticReport\PostDiagnosticReport::DiagnosticReportRAD');
     $routes->post('observationrad', 'Restapi\Satusehat\Observation\PostObservation::ObservationRAD');
+    $routes->post('observation_recovery', 'Restapi\Satusehat\Recovery\PostObservationRecovery::recover');
+    $routes->post('condition_recovery', 'Restapi\Satusehat\Recovery\PostConditionRecovery::recover');
+    $routes->post('encounter_recovery', 'Restapi\Satusehat\Recovery\PostEncounterRecovery::recover');
     $routes->post('obaservation_rj_ttv_nadi', 'Restapi\Satusehat\Observation\PostObservation::RJ_TTV_NADI');
     $routes->post('observation_rj_ttv_pernapasan', 'Restapi\Satusehat\Observation\PostObservation::RJ_TTV_PERNAPASAN');
     $routes->post('observation_rj_ttv_sistol', 'Restapi\Satusehat\Observation\PostObservation::RJ_TTV_SISTOL');
