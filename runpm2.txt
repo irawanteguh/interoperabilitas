@@ -1,3 +1,4 @@
+cd /opt/docker/php74/src/interoperabilitas
 pm2 start nodejs/ecosystem.config.js
 pm2 status
 pm2 logs

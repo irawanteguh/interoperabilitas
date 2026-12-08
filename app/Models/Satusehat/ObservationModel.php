@@ -40,6 +40,7 @@ class ObservationModel extends Model
                         AND M.PASIEN_ID = A.PASIEN_ID
                         AND M.EPISODE_ID = A.EPISODE_ID
                         AND M.AKTIF = '1'
+                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
                         AND M.CREATED_DATE IS NOT NULL
                         AND REGEXP_LIKE(TRIM(M.NADI), '^[0-9]+([.][0-9]+)?$')
                         AND REGEXP_LIKE(TRIM(M.NADI), '[1-9]')
@@ -106,6 +107,7 @@ class ObservationModel extends Model
                         AND M.PASIEN_ID = A.PASIEN_ID
                         AND M.EPISODE_ID = A.EPISODE_ID
                         AND M.AKTIF = '1'
+                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
                         AND M.CREATED_DATE IS NOT NULL
                         AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '^[0-9]+([.][0-9]+)?$')
                         AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '[1-9]')
@@ -172,6 +174,7 @@ class ObservationModel extends Model
                         AND M.PASIEN_ID = A.PASIEN_ID
                         AND M.EPISODE_ID = A.EPISODE_ID
                         AND M.AKTIF = '1'
+                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
                         AND M.CREATED_DATE IS NOT NULL
                         AND REGEXP_LIKE(TRIM(M.TD_ATAS), '^[0-9]+([.][0-9]+)?$')
                         AND REGEXP_LIKE(TRIM(M.TD_ATAS), '[1-9]')
@@ -238,6 +241,7 @@ class ObservationModel extends Model
                         AND M.PASIEN_ID = A.PASIEN_ID
                         AND M.EPISODE_ID = A.EPISODE_ID
                         AND M.AKTIF = '1'
+                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
                         AND M.CREATED_DATE IS NOT NULL
                         AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '^[0-9]+([.][0-9]+)?$')
                         AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '[1-9]')
@@ -248,6 +252,7 @@ class ObservationModel extends Model
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
                 AND A.STATUS = 'Success'
+                AND A.EPISODE_ID='B126113391195'
                 AND A.JENIS = '1'
                 AND A.ENVIRONMENT = ?
                 AND A.RESOURCE_ID IS NOT NULL
@@ -304,6 +309,7 @@ class ObservationModel extends Model
                         AND M.PASIEN_ID = A.PASIEN_ID
                         AND M.EPISODE_ID = A.EPISODE_ID
                         AND M.AKTIF = '1'
+                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
                         AND M.CREATED_DATE IS NOT NULL
                         AND REGEXP_LIKE(TRIM(M.SUHU), '^[0-9]+([.][0-9]+)?$')
                         AND REGEXP_LIKE(TRIM(M.SUHU), '[1-9]')
