@@ -157,6 +157,7 @@ class PostAllergyIntolerance extends BaseController
 
             $issues = $resource->issue ?? [];
             $isDuplicate = false;
+            $getUrl = null;
             $messages = [];
             if (($resource->resourceType ?? null) === 'OperationOutcome') {
                 foreach (is_array($issues) ? $issues : [] as $issue) {
@@ -189,6 +190,7 @@ class PostAllergyIntolerance extends BaseController
 
                 $resource = $existing;
                 $responsecode = $lookupStatus;
+                $getUrl = $this->satusehatClient->getLastGetUrl($lookup);
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'AllergyIntolerance' || ! is_string($resource->id ?? null) || $resource->id === '') {
@@ -205,7 +207,8 @@ class PostAllergyIntolerance extends BaseController
                 $resource,
                 $responsecode,
                 $this->environment,
-                '1'
+                '1',
+                $getUrl
             );
 
             $result['status']          = $saved ? 'Success' : 'Log Failed';

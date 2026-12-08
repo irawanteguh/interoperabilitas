@@ -145,6 +145,7 @@ class PostComposition extends BaseController
             $issues = $resource->issue ?? [];
             $messages = [];
             $isDuplicate = false;
+            $getUrl = null;
             if (($resource->resourceType ?? null) === 'OperationOutcome') {
                 foreach (is_array($issues) ? $issues : [] as $issue) {
                     $text = $issue->details->text ?? $issue->code ?? '';
@@ -178,6 +179,7 @@ class PostComposition extends BaseController
 
                 $resource = $existing;
                 $responsecode = $lookupStatus;
+                $getUrl = $this->satusehatClient->getLastGetUrl($lookup);
             }
 
             if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? null) !== 'Composition' || empty($resource->id)) {
@@ -194,7 +196,8 @@ class PostComposition extends BaseController
                 $resource,
                 $responsecode,
                 $this->environment,
-                '1'
+                '1',
+                $getUrl
             );
 
             $result['status']          = $saved ? 'Success' : 'Log Failed';

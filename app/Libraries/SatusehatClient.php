@@ -15,6 +15,8 @@ class SatusehatClient
     private CURLRequest $http;
     private ?string $accessToken = null;
     private int $tokenExpiresAt = 0;
+    private ?ResponseInterface $lastGetResponse = null;
+    private ?string $lastGetUrl = null;
 
     public function __construct(?Satusehat $config = null, ?CURLRequest $http = null)
     {
@@ -64,6 +66,11 @@ class SatusehatClient
     public function get(string $path, array $query = []): ResponseInterface
     {
         return $this->requestFhir('GET', $path, ['query' => $query]);
+    }
+
+    public function getLastGetUrl(ResponseInterface $response): ?string
+    {
+        return $response === $this->lastGetResponse ? $this->lastGetUrl : null;
     }
 
     public function post(string $resource, array $payload): ResponseInterface
@@ -135,7 +142,12 @@ class SatusehatClient
         $options['headers']['Accept']        = 'application/json';
         $options['headers']['Authorization'] = 'Bearer ' . $token;
         
-        $response = $this->request($method, rtrim($this->config->fhirBaseUrl, '/') . '/' . $path, $options);
+        $url = rtrim($this->config->fhirBaseUrl, '/') . '/' . $path;
+        $response = $this->request($method, $url, $options);
+        if ($method === 'GET') {
+            $this->lastGetResponse = $response;
+            $this->lastGetUrl = $url . ($options['query'] === [] ? '' : '?' . http_build_query($options['query']));
+        }
         if ($response->getStatusCode() === 401) {
             $this->accessToken = null;
         }

@@ -331,7 +331,9 @@ class PostEncounter extends BaseController
 
                 $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                 if ($encounter !== null) {
+                    $encounterGetUrl = $this->satusehatClient->getLastGetUrl($lookup);
                     [$lookup, $conditions] = $this->resourceRecovery->findConditions($encounter);
+                    $conditionGetUrl = $this->satusehatClient->getLastGetUrl($lookup);
                 }
 
                 $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
@@ -358,8 +360,10 @@ class PostEncounter extends BaseController
                 $body          = [];
                 $body['entry'] = [];
                 $entries       = [];
+                $getUrls       = [];
 
                 foreach ($resources as $resource) {
+                    $getUrls[] = $resource->resourceType === 'Encounter' ? $encounterGetUrl : $conditionGetUrl;
                     $body['entry'][] = [
                         'resource' => [
                             'resourceType' => $resource->resourceType,
@@ -375,7 +379,7 @@ class PostEncounter extends BaseController
                     ]];
                 }
 
-                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1');
+                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '1', $getUrls);
 
                 foreach ($resources as $resource) {
                     $result = [];
@@ -736,7 +740,9 @@ class PostEncounter extends BaseController
                 $conditions = null;
                 $encounter = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
                 if ($encounter !== null) {
+                    $encounterGetUrl = $this->satusehatClient->getLastGetUrl($lookup);
                     [$lookup, $conditions] = $this->resourceRecovery->findConditions($encounter);
+                    $conditionGetUrl = $this->satusehatClient->getLastGetUrl($lookup);
                 }
 
                 $result['upstream_status'] = $lookup instanceof ResponseInterface ? $lookup->getStatusCode() : null;
@@ -762,8 +768,10 @@ class PostEncounter extends BaseController
                 $body = [];
                 $body['entry'] = [];
                 $entries   = [];
+                $getUrls   = [];
 
                 foreach ($resources as $resource) {
+                    $getUrls[] = $resource->resourceType === 'Encounter' ? $encounterGetUrl : $conditionGetUrl;
                     $body['entry'][] = [
                         'resource' => [
                             'resourceType' => $resource->resourceType,
@@ -779,7 +787,7 @@ class PostEncounter extends BaseController
                     ]];
                 }
 
-                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2');
+                $saved = $this->resourceLogModel->saveBundle($listdata, $body, $entries, $this->environment, '2', $getUrls);
 
 
                 foreach ($resources as $resource) {
