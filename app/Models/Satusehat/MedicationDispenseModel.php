@@ -14,14 +14,19 @@ class MedicationDispenseModel extends Model
                 H.PASIEN_ID,
                 H.EPISODE_ID,
                 R.DOKTER_ID,
-                R.ENCOUNTER_ID,
+                A.RESOURCE_ID AS ENCOUNTER_ID,
                 H.TRANS_VALID_ID,
                 I.OBAT_ID,
                 M.RESOURCE_ID AS MEDICATION_ID,
                 R.RESOURCE_ID AS MEDICATION_REQUEST_ID,
                 P.KFA_ID,
                 SUM(I.QTY) AS QUANTITY
-            FROM SR01_FRM_VALIDASI_HD H
+            FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
+
+            JOIN SR01_FRM_VALIDASI_HD H
+                ON H.LOKASI_ID = A.LOKASI_ID
+                AND H.PASIEN_ID = A.PASIEN_ID
+                AND H.EPISODE_ID = A.EPISODE_ID
 
             JOIN SR01_FRM_VALIDASI_IT I
                 ON I.LOKASI_ID = H.LOKASI_ID
@@ -39,9 +44,9 @@ class MedicationDispenseModel extends Model
                 AND R.AKTIF = '1'
                 AND R.STATUS = 'Success'
                 AND R.JENIS = '1'
-                AND R.ENVIRONMENT = ?
+                AND R.ENVIRONMENT = A.ENVIRONMENT
                 AND R.RESOURCE_ID IS NOT NULL
-                AND R.ENCOUNTER_ID IS NOT NULL
+                AND R.ENCOUNTER_ID = A.RESOURCE_ID
 
             JOIN SR01_SATUSEHAT_TRANS_MEDICATION M
                 ON M.LOKASI_ID = R.LOKASI_ID
@@ -72,7 +77,10 @@ class MedicationDispenseModel extends Model
                 ON P.LOKASI_ID = I.LOKASI_ID
                 AND P.OBAT_ID = I.OBAT_ID
 
-            WHERE H.LOKASI_ID = '001'
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.STATUS = 'Success'
+                AND A.ENVIRONMENT = ?
                 AND H.AKTIF = '1'
                 AND H.TRANS_VALID_ID IS NOT NULL
                 AND H.STATUS_TR = '00'
@@ -99,7 +107,7 @@ class MedicationDispenseModel extends Model
                         AND L.STATUS = 'Success'
                 )
 
-            GROUP BY H.LOKASI_ID, H.PASIEN_ID, H.EPISODE_ID, R.DOKTER_ID, R.ENCOUNTER_ID,
+            GROUP BY H.LOKASI_ID, H.PASIEN_ID, H.EPISODE_ID, R.DOKTER_ID, A.RESOURCE_ID,
                 H.TRANS_VALID_ID, I.OBAT_ID, M.RESOURCE_ID, R.RESOURCE_ID, P.KFA_ID
             HAVING SUM(I.QTY) > 0
             ORDER BY MAX(H.CREATED_DATE) DESC NULLS LAST, H.TRANS_VALID_ID ASC, I.OBAT_ID ASC

@@ -11,11 +11,11 @@ class DiagnosticReportModel extends Model
         $query = <<<'SQL'
             SELECT
                 W.LOKASI_ID,
-                A.PASIEN_ID,
-                A.EPISODE_ID,
-                A.TRANS_CO,
-                A.TEST_ID,
-                S.ENCOUNTER_ID,
+                B.PASIEN_ID,
+                B.EPISODE_ID,
+                B.TRANS_CO,
+                B.TEST_ID,
+                A.RESOURCE_ID AS ENCOUNTER_ID,
                 S.RESOURCE_ID AS SERVICE_REQUEST_ID,
                 O.RESOURCE_ID AS OBSERVATION_ID,
                 U.DOKTER_ID,
@@ -31,14 +31,18 @@ class DiagnosticReportModel extends Model
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS ISSUED,
                 R.EXPERTISE_TEXT_CONCLUSION AS CONCLUSION
-            FROM WEB_CO_RAD_DT A
+            FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
+
+            JOIN WEB_CO_RAD_DT B
+                ON B.PASIEN_ID = A.PASIEN_ID
+                AND B.EPISODE_ID = A.EPISODE_ID
 
             JOIN SR01_WORKLIST_RAD_DT W
                 ON W.LOKASI_ID = '001'
                 AND W.AKTIF = '1'
-                AND W.EPISODE_ID = A.EPISODE_ID
-                AND W.TRANS_CO = A.TRANS_CO
-                AND W.TEST_ID = A.TEST_ID
+                AND W.EPISODE_ID = B.EPISODE_ID
+                AND W.TRANS_CO = B.TRANS_CO
+                AND W.TEST_ID = B.TEST_ID
 
             JOIN RAD_MANAGER.RIS_OUT R
                 ON R.NO_RONTGEN = W.TRANS_RAD
@@ -54,7 +58,7 @@ class DiagnosticReportModel extends Model
             JOIN SR01_SATUSEHAT_MAPPING_RAD M
                 ON M.LOKASI_ID = W.LOKASI_ID
                 AND M.AKTIF = '1'
-                AND M.LAYAN_ID = A.TEST_ID
+                AND M.LAYAN_ID = B.TEST_ID
 
             JOIN SR01_SATUSEHAT_LOINC L
                 ON L.LOKASI_ID = W.LOKASI_ID
@@ -62,15 +66,15 @@ class DiagnosticReportModel extends Model
                 AND L.RS_ID = M.LOINC_ID
 
             JOIN SR01_SATUSEHAT_TRANS_SERVICEREQUEST S
-                ON S.LOKASI_ID = W.LOKASI_ID
-                AND S.PASIEN_ID = A.PASIEN_ID
-                AND S.EPISODE_ID = A.EPISODE_ID
-                AND S.LAYAN_ID = A.TEST_ID
-                AND S.IDENTIFIER = A.TRANS_CO || '-' || A.TEST_ID
+                ON S.LOKASI_ID = A.LOKASI_ID
+                AND S.PASIEN_ID = B.PASIEN_ID
+                AND S.EPISODE_ID = B.EPISODE_ID
+                AND S.LAYAN_ID = B.TEST_ID
+                AND S.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND S.AKTIF = '1'
                 AND S.JENIS = '1'
-                AND S.ENVIRONMENT = ?
-                AND S.ENCOUNTER_ID IS NOT NULL
+                AND S.ENVIRONMENT = A.ENVIRONMENT
+                AND S.ENCOUNTER_ID = A.RESOURCE_ID
                 AND S.RESOURCE_ID IS NOT NULL
 
             JOIN SR01_SATUSEHAT_TRANS_OBSERVATION O
@@ -85,7 +89,11 @@ class DiagnosticReportModel extends Model
                 AND O.AKTIF = '1'
                 AND O.RESOURCE_ID IS NOT NULL
 
-            WHERE A.SHOW_ITEM = '1'
+            WHERE B.SHOW_ITEM = '1'
+                AND A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.STATUS = 'Success'
+                AND A.ENVIRONMENT = ?
                 AND R.RADIOLOG_DATETIME_START IS NOT NULL
                 AND R.RADIOLOG_DATETIME_END >= R.RADIOLOG_DATETIME_START
                 AND R.EXPERTISE_TEXT_CONCLUSION IS NOT NULL
@@ -95,9 +103,9 @@ class DiagnosticReportModel extends Model
                     WHERE WR.LOKASI_ID = W.LOKASI_ID
                         AND WR.AKTIF = '1'
                         AND WR.STATUS = '1'
-                        AND WR.PASIEN_ID = A.PASIEN_ID
-                        AND WR.EPISODE_ID = A.EPISODE_ID
-                        AND WR.TRANS_CO = A.TRANS_CO
+                        AND WR.PASIEN_ID = B.PASIEN_ID
+                        AND WR.EPISODE_ID = B.EPISODE_ID
+                        AND WR.TRANS_CO = B.TRANS_CO
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -107,8 +115,8 @@ class DiagnosticReportModel extends Model
                         AND E.JENIS = '1'
                         AND E.ENVIRONMENT = S.ENVIRONMENT
                 )
-            ORDER BY R.RADIOLOG_DATETIME_END DESC, A.TRANS_CO, A.TEST_ID
-            FETCH FIRST 1 ROWS ONLY
+            ORDER BY B.CREATED_DATE DESC, B.TRANS_CO ASC, B.TEST_ID ASC
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();

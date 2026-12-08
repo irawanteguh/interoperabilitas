@@ -10,24 +10,24 @@ class CompositionModel extends Model
     {
         $query = <<<'SQL'
             SELECT
-                E.LOKASI_ID,
-                E.PASIEN_ID,
-                E.EPISODE_ID,
-                E.DOKTER_ID,
-                E.RESOURCE_ID AS ENCOUNTER_ID
-            FROM SR01_SATUSEHAT_TRANS_ENCOUNTER E
+                A.LOKASI_ID,
+                A.PASIEN_ID,
+                A.EPISODE_ID,
+                A.DOKTER_ID,
+                A.RESOURCE_ID AS ENCOUNTER_ID
+            FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            WHERE E.LOKASI_ID = '001'
-                AND E.AKTIF = '1'
-                AND E.JENIS = '1'
-                AND E.ENVIRONMENT = ?
-                AND E.RESOURCE_ID IS NOT NULL
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.JENIS = '1'
+                AND A.ENVIRONMENT = ?
+                AND A.RESOURCE_ID IS NOT NULL
 
                 AND EXISTS (
                     SELECT 1
                     FROM SR01_RESUME_MEDIS RM
-                    WHERE RM.LOKASI_ID = E.LOKASI_ID
-                        AND RM.EPISODE_ID = E.EPISODE_ID
+                    WHERE RM.LOKASI_ID = A.LOKASI_ID
+                        AND RM.EPISODE_ID = A.EPISODE_ID
                         AND RM.AKTIF IN ('1', '2')
                         AND RM.APPROVE_DR = 'Y'
                         AND RM.IS_CASEMIX = 'Y'
@@ -36,14 +36,14 @@ class CompositionModel extends Model
                 AND NOT EXISTS (
                     SELECT 1
                     FROM SR01_SATUSEHAT_TRANS_COMPOSITION C
-                    WHERE C.LOKASI_ID = E.LOKASI_ID
-                        AND C.PASIEN_ID = E.PASIEN_ID
-                        AND C.EPISODE_ID = E.EPISODE_ID
-                        AND C.JENIS = E.JENIS
-                        AND C.ENVIRONMENT = E.ENVIRONMENT
+                    WHERE C.LOKASI_ID = A.LOKASI_ID
+                        AND C.PASIEN_ID = A.PASIEN_ID
+                        AND C.EPISODE_ID = A.EPISODE_ID
+                        AND C.JENIS = A.JENIS
+                        AND C.ENVIRONMENT = A.ENVIRONMENT
                 )
 
-            ORDER BY E.CREATED_DATE DESC, E.RESOURCE_ID ASC
+            ORDER BY A.CREATED_DATE DESC, A.RESOURCE_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
 

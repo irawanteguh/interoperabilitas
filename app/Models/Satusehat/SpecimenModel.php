@@ -14,12 +14,19 @@ class SpecimenModel extends Model
                 S.PASIEN_ID,
                 S.EPISODE_ID,
                 S.DOKTER_ID,
-                S.ENCOUNTER_ID,
+                A.RESOURCE_ID AS ENCOUNTER_ID,
                 S.RESOURCE_ID AS SERVICE_REQUEST_ID,
                 S.IDENTIFIER,
                 T.SNOMED_ID AS TYPE_CODE,
                 C.SNOMED_ID AS COLLECTION_CODE
-            FROM SR01_SATUSEHAT_TRANS_SERVICEREQUEST S
+            FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
+
+            JOIN SR01_SATUSEHAT_TRANS_SERVICEREQUEST S
+                ON S.LOKASI_ID = A.LOKASI_ID
+                AND S.PASIEN_ID = A.PASIEN_ID
+                AND S.EPISODE_ID = A.EPISODE_ID
+                AND S.ENCOUNTER_ID = A.RESOURCE_ID
+                AND S.ENVIRONMENT = A.ENVIRONMENT
 
             JOIN SR01_SATUSEHAT_MAPPING_LAB M
                 ON M.LOKASI_ID = S.LOKASI_ID
@@ -32,13 +39,14 @@ class SpecimenModel extends Model
             JOIN SR01_SATUSEHAT_SNOMED_CT C
                 ON C.SNOMED_ID = M.COLLECTION_ID
 
-            WHERE S.LOKASI_ID = '001'
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.STATUS = 'Success'
+                AND A.ENVIRONMENT = ?
                 AND S.AKTIF = '1'
                 AND S.STATUS = 'Success'
                 AND S.JENIS = '2'
-                AND S.ENVIRONMENT = ?
                 AND S.RESOURCE_ID IS NOT NULL
-                AND S.ENCOUNTER_ID IS NOT NULL
                 AND S.IDENTIFIER IS NOT NULL
                 AND NOT EXISTS (
                     SELECT 1

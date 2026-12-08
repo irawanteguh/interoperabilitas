@@ -5,6 +5,10 @@
 - Saat membuat atau mengubah integrasi SATUSEHAT, rujuk modul yang sesuai dengan layanan untuk memeriksa alur pengiriman, field wajib, terminologi, dan referensi antar-resource FHIR. [Playbook SATUSEHAT Kementerian Kesehatan](https://satusehat.kemkes.go.id/platform/docs/id/playbook/)
 - Gunakan koleksi Postman di `public/assets/collection/` sebagai referensi lokal untuk contoh request, payload, dan respons sesuai layanan.
 
+## Penamaan file JavaScript resource SATUSEHAT
+
+- Gunakan nama resource FHIR dalam huruf kecil sebagai awalan semua runner di `nodejs/`, lalu pisahkan layanan atau tindakan dengan underscore. Contoh `observation_rj_ttv_nadi.js`, `encounter_rj.js`, `servicerequest_lab.js`, dan `medicationrequest_order_nonracikan.js`. Runner tanpa keterangan tambahan memakai nama resource, seperti `patient.js` dan `practitioner.js`. Sesuaikan referensi script pada konfigurasi ketika mengganti nama file.
+
 ## Akses database
 
 - Agen hanya boleh menjalankan operasi baca pada database. Aturan ini berlaku untuk semua environment, termasuk lokal, development, testing, dan production.
@@ -12,6 +16,8 @@
 - Agen boleh mengubah kode aplikasi dan menyiapkan skrip SQL atau migration di workspace sesuai tugas. Eksekusi perubahan database dilakukan oleh pengguna. Untuk verifikasi alur yang menulis data, gunakan mock tanpa koneksi database.
 
 ## Penulisan query model SATUSEHAT
+
+- Untuk query batch resource lanjutan yang mensyaratkan Encounter sudah tercatat, gunakan `FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A` sebagai sumber utama kandidat kunjungan. Hubungkan tabel sumber layanan dengan `JOIN` dan ambil ID Encounter dari `A.RESOURCE_ID`. Terapkan filter environment dan status Encounter yang berlaku, pertahankan satu baris per item layanan, lalu terapkan pengurutan dan batas batch. Untuk pembuatan Encounter pertama dan resource yang tidak bergantung pada Encounter, gunakan tabel sumber sesuai alur layanannya.
 
 - Jangan gunakan pola `ROW_NUMBER() AS ITEM_RANK` dengan filter `WHERE ITEM_RANK = 1`. Jika satu item memiliki beberapa baris sumber, pilih baris yang sesuai di SQL dengan urutan yang deterministik sebelum menerapkan batas batch.
 
@@ -208,6 +214,7 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 - Periksa semua item `OperationOutcome.issue` dengan `foreach (is_array($issues) ? $issues : [] as $issue)`. Kumpulkan pesan dari `details.text` atau `code` beserta `diagnostics`. Jika salah satu issue memiliki `issue.code === 'duplicate'`, tandai item batch sebagai duplikat. Jika SATUSEHAT memberi kode issue lain, gunakan nomor aturan duplikat yang terverifikasi, seperti `RuleNumber: 20002` pada Composition dan ServiceRequest.
 - Setelah memeriksa seluruh issue, lakukan satu alur pencarian resource yang sudah ada untuk setiap item duplikat sebelum penanganan error umum. Untuk Encounter bundle, pastikan Encounter ditemukan secara unik dan Condition terkait sudah lengkap sebelum menyimpan log. Untuk resource tunggal seperti Composition dan ServiceRequest, pastikan hasil pencarian cocok secara unik dengan identifier, pasien, dan Encounter.
 - Untuk Procedure, jika beberapa hasil cocok dengan Encounter, pasien, serta sistem dan nilai identifier, gunakan kecocokan terakhir sesuai urutan `Bundle.entry` dari respons pencarian yang lengkap. Simpan ID Procedure terpilih ke log. Jika tidak ada kecocokan, kembalikan `Check Failed` dengan detail pencarian.
+- Untuk Observation, jika beberapa hasil cocok dengan Encounter, pasien, serta sistem dan nilai identifier, pilih kecocokan terakhir sesuai urutan `Bundle.entry` dari respons pencarian yang lengkap. Jika payload membawa `basedOn`, cocokkan referensi tersebut juga. Simpan ID Observation terpilih ke log. Tetap validasi kelengkapan Bundle, jumlah entri, dan OperationOutcome sebelum menerima hasil. Jika tidak ada kecocokan, kembalikan `Check Failed`.
 - Jika pencarian mengembalikan HTTP `429`, ikuti aturan penghentian batch dan `Retry-After`. Jika hasil pencarian belum lengkap atau ambigu, isi `upstream_status` dari respons pencarian, tambahkan hasil `Check Failed` ke `$batchResults`, dan lanjutkan ke item berikutnya.
 - Setelah resource yang cocok ditemukan, simpan ID dan metadata dari SATUSEHAT melalui `saveResource()` atau `saveBundle()` sesuai jenis pengiriman. Kembalikan `Success` jika log berhasil disimpan atau `Log Failed` jika gagal. Jangan lakukan POST ulang untuk item yang sudah dipulihkan.
 
@@ -265,6 +272,14 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 ```
 
 ## Penyimpanan log resource
+
+- Gunakan `JENIS = '6'` untuk Observation `RJ_TTV_SUHU`, baik pada filter log model maupun penyimpanan log.
+
+- Tetapkan `JENIS` sebagai nomor urut pembeda fungsi pengiriman dalam masing-masing tabel log resource. Setiap fungsi layanan pada resource yang sama memiliki nilai `JENIS` yang berbeda agar asal data dapat ditelusuri. Untuk fungsi baru, gunakan nomor berikutnya setelah nilai terbesar yang sudah dialokasikan pada tabel log resource tersebut dan catat pemetaan fungsi ke `JENIS` dalam aturan ini. Pertahankan pemetaan yang sudah digunakan oleh data lama. Gunakan nilai yang konsisten pada filter deduplikasi model, penyimpanan log, dan penelusuran hasil. Nilai `JENIS` resource upstream mengikuti pemetaan resource upstream tersebut, sedangkan nilai log resource yang sedang dikirim mengikuti fungsi pengirimannya.
+
+- Pada tabel log Observation (`SR01_SATUSEHAT_TRANS_OBSERVATION`), gunakan `JENIS = '1'` untuk hasil radiologi, `JENIS = '2'` untuk `RJ_TTV_NADI`, `JENIS = '3'` untuk `RJ_TTV_PERNAPASAN`, `JENIS = '4'` untuk `RJ_TTV_SISTOL`, dan `JENIS = '5'` untuk `RJ_TTV_DIASTOL`. Gunakan nilai yang sama pada filter log di query model dan saat memanggil `saveResource()`.
+
+- Pada tabel log Encounter (`SR01_SATUSEHAT_TRANS_ENCOUNTER`) dan Condition (`SR01_SATUSEHAT_TRANS_CONDITION`), gunakan `JENIS = '1'` untuk rawat jalan, `JENIS = '2'` untuk IGD, dan `JENIS = '3'` untuk rawat inap. Gunakan pemetaan yang sama pada filter query model dan saat menyimpan log melalui `saveResource()` atau `saveBundle()`.
 
 - Untuk `ServiceRequest`, gunakan `JENIS = '1'` untuk order radiologi dan `JENIS = '2'` untuk order laboratorium. Gunakan nilai yang sama saat memeriksa log pengiriman di query model dan saat memanggil `saveResource()`.
 

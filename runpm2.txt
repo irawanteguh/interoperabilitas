@@ -1,0 +1,3 @@
+pm2 start nodejs/ecosystem.config.js
+pm2 status
+pm2 logs

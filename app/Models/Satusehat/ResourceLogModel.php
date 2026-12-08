@@ -104,7 +104,7 @@ class ResourceLogModel extends Model
             if (in_array($type, ['ServiceRequest', 'Specimen', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
-                if (!in_array($type, ['Specimen', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
+                if (!in_array($type, ['Observation', 'Specimen', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
                     $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
                 }
                 $reference = $type === 'Specimen' ? 'Encounter/' . ($patient->ENCOUNTER_ID ?? '') : ($resource['encounter']['reference'] ?? '');

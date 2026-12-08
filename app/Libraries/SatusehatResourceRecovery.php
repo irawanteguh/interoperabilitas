@@ -284,10 +284,16 @@ class SatusehatResourceRecovery
     public function findObservation(array $body): array
     {
         $identifier = $body['identifier'][0];
-        $response = $this->client->get('Observation', [
-            'subject'  => substr($body['subject']['reference'], strlen('Patient/')),
-            'based-on' => substr($body['basedOn'][0]['reference'], strlen('ServiceRequest/')),
-        ]);
+        $basedOnReference = $body['basedOn'][0]['reference'] ?? null;
+        $query = [
+            'subject' => substr($body['subject']['reference'], strlen('Patient/')),
+        ];
+        if ($basedOnReference !== null) {
+            $query['based-on'] = substr($basedOnReference, strlen('ServiceRequest/'));
+        } else {
+            $query['encounter'] = substr($body['encounter']['reference'], strlen('Encounter/'));
+        }
+        $response = $this->client->get('Observation', $query);
         $responsecode = $response->getStatusCode();
         $bundle = json_decode($response->getBody());
         $entries = $bundle->entry ?? [];
@@ -302,7 +308,7 @@ class SatusehatResourceRecovery
             }
         }
 
-        $resources = [];
+        $matched = null;
         $resourceCount = 0;
         foreach ($entries as $entry) {
             $resource = $entry->resource ?? null;
@@ -322,14 +328,14 @@ class SatusehatResourceRecovery
             }
 
             $basedOn = $resource->basedOn ?? [];
-            if (! is_array($basedOn) || ! in_array($body['basedOn'][0]['reference'], array_column($basedOn, 'reference'), true)) {
+            if ($basedOnReference !== null && (! is_array($basedOn) || ! in_array($basedOnReference, array_column($basedOn, 'reference'), true))) {
                 continue;
             }
 
             $identifiers = $resource->identifier ?? [];
             foreach (is_array($identifiers) ? $identifiers : [$identifiers] as $candidate) {
                 if (($candidate->system ?? null) === $identifier['system'] && ($candidate->value ?? null) === $identifier['value']) {
-                    $resources[$resource->id] = $resource;
+                    $matched = $resource;
                     break;
                 }
             }
@@ -339,7 +345,7 @@ class SatusehatResourceRecovery
             return [$response, null];
         }
 
-        return [$response, count($resources) === 1 ? reset($resources) : null];
+        return [$response, $matched];
     }
 
     public function findCarePlan(string $encounterId, array $body): array
