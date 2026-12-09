@@ -100,5 +100,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-composition-resume-rj',
+            cwd: __dirname,
+            script: './composition_resume_rj.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };

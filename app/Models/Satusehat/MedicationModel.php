@@ -45,9 +45,9 @@ class MedicationModel extends Model
             WHERE B.SHOW_ITEM = '1'
                 AND A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
-                AND A.JENIS = '1'
                 AND A.ENVIRONMENT = ?
                 AND A.RESOURCE_ID IS NOT NULL
+                AND A.EPISODE_ID NOT IN ('126123407815')
                 AND B.TYPE = '00'
                 AND B.CREATED_BY LIKE 'DR%'
                 AND B.TRANS_CO IS NOT NULL
@@ -88,22 +88,8 @@ class MedicationModel extends Model
                         AND L.ENVIRONMENT = A.ENVIRONMENT
                         AND L.STATUS = 'Success'
                 )
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM SR01_SATUSEHAT_TRANSAKSI T
-                    WHERE T.LOKASI_ID = A.LOKASI_ID
-                        AND T.PASIEN_ID = B.PASIEN_ID
-                        AND T.EPISODE_ID = B.EPISODE_ID
-                        AND T.TRANS_CO = B.TRANS_CO
-                        AND T.OBAT_ID = B.OBAT_ID
-                        AND T.AKTIF = '1'
-                        AND T.RESOURCE_TYPE = 'Medication'
-                        AND T.JENIS = '1'
-                        AND T.ENVIRONMENT = A.ENVIRONMENT
-                )
 
-            GROUP BY A.LOKASI_ID, B.PASIEN_ID, B.EPISODE_ID, B.TRANS_CO, B.OBAT_ID,
-                O.KFA_ID, P.NAME, A.POLI_ID, A.DOKTER_ID, A.RESOURCE_ID
+            GROUP BY A.LOKASI_ID, B.PASIEN_ID, B.EPISODE_ID, B.TRANS_CO, B.OBAT_ID, O.KFA_ID, P.NAME, A.POLI_ID, A.DOKTER_ID, A.RESOURCE_ID
             ORDER BY MAX(B.CREATED_DATE) DESC NULLS LAST, B.TRANS_CO ASC, B.OBAT_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
