@@ -72,5 +72,19 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-servicerequest-rad',
+            cwd: __dirname,
+            script: './servicerequest_rad.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-servicerequest-lab',
+            cwd: __dirname,
+            script: './servicerequest_lab.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };

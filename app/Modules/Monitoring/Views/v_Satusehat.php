@@ -8,7 +8,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div class="app-banner-heading">
                 <h1 class="mb-2">Monitoring SATUSEHAT</h1>
-                <p class="mb-0">Log resource aktif berstatus <strong>Success</strong> · <strong><?= esc($environment) ?></strong> · Pembaruan setiap 1 menit · 1 jam terakhir</p>
+                <p class="mb-0">Log resource aktif berstatus <strong>Success</strong> · <strong><?= esc($environment) ?></strong> · Pembaruan setiap 1 menit · 15 menit terakhir</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <div class="satusehat-countdown d-none" data-refresh-countdown>
