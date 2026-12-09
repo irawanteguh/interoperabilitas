@@ -9,6 +9,7 @@ use App\Libraries\SatusehatResourceRecovery;
 use App\Libraries\SatusehatSandboxFixtures;
 use App\Models\Satusehat\EncounterModel;
 use App\Models\Satusehat\IcdExcludeModel;
+use App\Models\Satusehat\PatientModel;
 use App\Models\Satusehat\ResourceLogModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Satusehat;
@@ -16,6 +17,7 @@ use Config\Satusehat;
 class PostEncounter extends BaseController
 {
     private EncounterModel $encounterModel;
+    private PatientModel $patientModel;
     private IcdExcludeModel $icdExcludeModel;
     private ResourceLogModel $resourceLogModel;
     private SatusehatClient $satusehatClient;
@@ -27,6 +29,7 @@ class PostEncounter extends BaseController
     public function __construct()
     {
         $this->encounterModel = new EncounterModel();
+        $this->patientModel = new PatientModel();
         $this->icdExcludeModel = new IcdExcludeModel();
         $this->resourceLogModel = new ResourceLogModel();
         $this->satusehatClient = new SatusehatClient();
@@ -60,6 +63,14 @@ class PostEncounter extends BaseController
             $result['resource_type']   = 'Encounter';
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
+
+            if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
+                $batchResults[] = $result;
+                if ($result['upstream_status'] === 429) {
+                    break;
+                }
+                continue;
+            }
 
             if (! $this->isDevelopment) {
                 $data['patient']['id']        = $listdata->PATIENTID;
@@ -472,6 +483,14 @@ class PostEncounter extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
+                $batchResults[] = $result;
+                if ($result['upstream_status'] === 429) {
+                    break;
+                }
+                continue;
+            }
+
             if (! $this->isDevelopment) {
                 $data['patient']['id']        = $listdata->PATIENTID;
                 $data['patient']['mr']        = $listdata->PATIENTMR;
@@ -880,6 +899,14 @@ class PostEncounter extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
+                $batchResults[] = $result;
+                if ($result['upstream_status'] === 429) {
+                    break;
+                }
+                continue;
+            }
+
             if (! $this->isDevelopment) {
                 $data['patient']['id']        = $listdata->PATIENTID;
                 $data['patient']['mr']        = $listdata->PATIENTMR;
@@ -1260,5 +1287,52 @@ class PostEncounter extends BaseController
             'results' => $batchResults,
         ]);
     }
+
+    private function resolvePatient(object $listdata, array &$result): bool
+    {
+        $patientId = $listdata->PATIENTID ?? null;
+        if (is_string($patientId) && trim($patientId) !== '' && ! in_array(trim($patientId), ['NOT FOUND', 'X'], true)) {
+            return true;
+        }
+
+        $nik = $listdata->NO_IDENTITAS ?? null;
+        if (! is_string($nik) || ! preg_match('/\A[0-9]{16}\z/', $nik)) {
+            $result['status'] = 'Invalid NIK';
+            $result['message'] = 'ID SATUSEHAT pasien kosong dan NIK pasien harus berisi 16 digit.';
+            return false;
+        }
+
+        [$response, $patient] = $this->resourceRecovery->findPatient($nik);
+        $responsecode = $response->getStatusCode();
+        $result['upstream_status'] = $responsecode;
+        if ($responsecode === 429) {
+            $this->setRateLimitResult($response, $result);
+            return false;
+        }
+        if ($responsecode !== 200) {
+            $result['status'] = 'Upstream Error';
+            $result['message'] = 'Pencarian pasien gagal. HTTP ' . $responsecode . '.';
+            return false;
+        }
+        if ($patient === null) {
+            $result['status'] = 'Check Failed';
+            $result['message'] = 'Pasien belum ditemukan secara unik dengan NIK yang sama atau respons pencarian belum lengkap.';
+            return false;
+        }
+
+        $saved = $this->patientModel->updatedatapatient($listdata->PASIEN_ID, [
+            'SATUSEHAT_ID' => $patient->id,
+        ]);
+        if (! $saved) {
+            $result['status'] = 'Update Failed';
+            $result['message'] = 'ID SATUSEHAT pasien ditemukan, tetapi pembaruan master pasien gagal. Encounter belum dikirim.';
+            return false;
+        }
+
+        $listdata->PATIENTID = $patient->id;
+        $result['upstream_status'] = null;
+        return true;
+    }
+
 
 }

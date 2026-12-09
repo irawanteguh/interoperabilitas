@@ -50,6 +50,7 @@ class EncounterModel extends Model
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS FINISH,
 
+                P.NO_IDENTITAS,
                 P.SATUSEHAT_ID AS PATIENTID,
                 P.INT_PASIEN_ID AS PATIENTMR,
                 P.NAMA AS PATIENTNAME,
@@ -62,11 +63,10 @@ class EncounterModel extends Model
 
             FROM SR01_KEU_EPISODE A
 
-            JOIN SR01_GEN_PASIEN_MS P
+            LEFT JOIN SR01_GEN_PASIEN_MS P
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN SR01_SATUSEHAT_LOCATION L
                 ON L.VALUE = A.POLI_ID
@@ -212,6 +212,7 @@ class EncounterModel extends Model
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS FINISH,
 
+                P.NO_IDENTITAS,
                 P.SATUSEHAT_ID AS PATIENTID,
                 P.INT_PASIEN_ID AS PATIENTMR,
                 P.NAMA AS PATIENTNAME,
@@ -224,11 +225,10 @@ class EncounterModel extends Model
 
             FROM SR01_KEU_EPISODE A
 
-            JOIN SR01_GEN_PASIEN_MS P
+            LEFT JOIN SR01_GEN_PASIEN_MS P
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN SR01_SATUSEHAT_LOCATION L
                 ON L.VALUE = A.POLI_ID
@@ -333,6 +333,7 @@ class EncounterModel extends Model
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS FINISH,
 
+                P.NO_IDENTITAS,
                 P.SATUSEHAT_ID AS PATIENTID,
                 P.INT_PASIEN_ID AS PATIENTMR,
                 P.NAMA AS PATIENTNAME,
@@ -345,11 +346,10 @@ class EncounterModel extends Model
 
             FROM SR01_KEU_EPISODE A
 
-            JOIN SR01_GEN_PASIEN_MS P
+            LEFT JOIN SR01_GEN_PASIEN_MS P
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN SR01_SATUSEHAT_LOCATION L
                 ON L.VALUE = A.RUANGRWT_ID

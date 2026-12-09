@@ -13,6 +13,62 @@ class SatusehatResourceRecovery
         $this->client = $client;
     }
 
+    public function findPatient(string $nik): array
+    {
+        $response = $this->client->getPatientId($nik);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resourceCount = 0;
+        $patients = [];
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'Patient' || ! is_string($resource->id ?? null) || ! preg_match('/\A[A-Za-z0-9.-]{1,64}\z/', $resource->id)) {
+                return [$response, null];
+            }
+            $identifiers = $resource->identifier ?? [];
+            if (! is_array($identifiers)) {
+                return [$response, null];
+            }
+            $matches = false;
+            foreach ($identifiers as $identifier) {
+                if (($identifier->system ?? null) === 'https://fhir.kemkes.go.id/id/nik' && ($identifier->value ?? null) === $nik) {
+                    $matches = true;
+                }
+            }
+            if (! $matches) {
+                return [$response, null];
+            }
+            $patients[] = $resource;
+        }
+
+        if ((isset($bundle->total) && $bundle->total !== $resourceCount) || count($patients) !== 1) {
+            return [$response, null];
+        }
+        return [$response, $patients[0]];
+    }
+
     /** @param-out ResponseInterface $response */
     public function findEncounter(string $episodeId, ?ResponseInterface &$response = null): ?object
     {
