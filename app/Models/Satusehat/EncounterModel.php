@@ -66,9 +66,7 @@ class EncounterModel extends Model
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.ACC_SATUSEHAT = 'Y'
                 AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
-                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
                 AND A.TGL_MASUK >= TRUNC(P.SATUSEHAT_DATE)
 
             JOIN SR01_SATUSEHAT_LOCATION L
@@ -231,9 +229,7 @@ class EncounterModel extends Model
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.ACC_SATUSEHAT = 'Y'
                 AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
-                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
                 AND A.TGL_MASUK >= TRUNC(P.SATUSEHAT_DATE)
 
             JOIN SR01_SATUSEHAT_LOCATION L
@@ -355,9 +351,7 @@ class EncounterModel extends Model
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
-                AND P.ACC_SATUSEHAT = 'Y'
                 AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
-                AND P.ACC_SATUSEHAT_FASKES IS NOT NULL
                 AND A.TGL_MASUK >= TRUNC(P.SATUSEHAT_DATE)
 
             JOIN SR01_SATUSEHAT_LOCATION L

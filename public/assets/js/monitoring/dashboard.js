@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panels.set(element, {
             url,
             status,
+            resource: element.dataset.resource,
             series: seriesByResource[element.dataset.resource] ?? [{ name: 'Aktif', color: chartColor }],
             live: element.querySelector('[data-live]'),
             totalValue: element.querySelector('[data-total-value]'),
@@ -76,15 +77,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function render(panel, rows, timestamp) {
         const active = rows.reduce((sum, row) => sum + Number(row.TOTAL_AKTIF), 0);
-        panel.totalValue.classList.toggle('d-none', active === 0);
-        panel.totalValue.textContent = active > 0 ? number.format(active) : '';
-
         const values = panel.series.map(({ jenis }) => {
             if (jenis === undefined) {
                 return active;
             }
             return rows.reduce((sum, row) => String(row.JENIS) === jenis ? sum + Number(row.TOTAL_AKTIF) : sum, 0);
         });
+        const displayedTotal = panel.resource === 'PatientMapping'
+            ? rows.reduce((sum, row) => row.JENIS === 'mapped' ? sum + Number(row.TOTAL_AKTIF) : sum, 0)
+            : active;
+        panel.totalValue.classList.toggle('d-none', displayedTotal === 0);
+        panel.totalValue.textContent = displayedTotal > 0 ? number.format(displayedTotal) : '';
+
         const start = timestamp - historyWindow;
         const samples = panel.samples.filter(sample => sample.timestamp >= start);
         samples.push({ timestamp, values });

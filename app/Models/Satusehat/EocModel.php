@@ -13,7 +13,6 @@ class EocModel extends Model
             FROM SR01_MED_LOGIN_BAYI A
             JOIN SR01_GEN_PASIEN_MS B
             ON   B.AKTIF='1'
-            AND  B.ACC_SATUSEHAT='Y'
             AND  B.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
             AND  B.PASIEN_ID=A.IBU_PASIEN_ID
             AND  B.LOKASI_ID=A.LOKASI_ID
