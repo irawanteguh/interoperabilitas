@@ -32,6 +32,7 @@ class PostComposition extends BaseController
     public function CompositionResumeRJ(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
+        set_time_limit(180);
         $resultmodels = $this->compositionModel->resumemedisrawatjalan($this->environment);
 
         if ($resultmodels === []) {
@@ -45,6 +46,8 @@ class PostComposition extends BaseController
 
         foreach ($resultmodels as $listdata) {
             $result     = [];
+            // Reset the PHP budget for GET, POST, duplicate recovery, and log persistence.
+            set_time_limit(180);
             $body       = [];
             $data       = [];
             $identifier = $listdata->EPISODE_ID;

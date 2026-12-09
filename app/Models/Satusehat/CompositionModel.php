@@ -39,7 +39,7 @@ class CompositionModel extends Model
                     WHERE C.LOKASI_ID = A.LOKASI_ID
                         AND C.PASIEN_ID = A.PASIEN_ID
                         AND C.EPISODE_ID = A.EPISODE_ID
-                        AND C.JENIS = A.JENIS
+                        AND C.JENIS = '1'
                         AND C.ENVIRONMENT = A.ENVIRONMENT
                 )
 
