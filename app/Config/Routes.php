@@ -6,6 +6,7 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->get('/', 'Home::index');
+$routes->get('monitoring/satusehat', '\App\Modules\Monitoring\Controllers\Satusehat::index');
 
 $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
     $routes->post('eoc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');

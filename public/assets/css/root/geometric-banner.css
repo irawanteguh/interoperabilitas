@@ -1,0 +1,60 @@
+.app-geometric-banner {
+    --app-banner-heading: #fff;
+    --app-banner-copy: #cee6e8;
+    --app-banner-accent: #8ed6cd;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: #12383f;
+    background-image:
+        linear-gradient(90deg, rgb(16 44 55 / 80%) 0%, rgb(16 44 55 / 55%) 38%, rgb(16 44 55 / 5%) 70%),
+        url("../../media/banners/faq-betawi-scatter.png");
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center right;
+}
+
+.app-geometric-banner::before,
+.app-geometric-banner::after {
+    content: none;
+}
+
+.app-module-banner {
+    --app-module-banner-min-height: 180px;
+    box-sizing: border-box;
+    min-height: var(--app-module-banner-min-height);
+    border-radius: 16px !important;
+}
+
+.app-module-banner .app-banner-heading {
+    align-self: flex-start;
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+    max-width: 680px;
+    text-align: left;
+}
+.app-module-banner .app-banner-heading :is(h1, h2) {
+    font-size: 32px !important;
+    line-height: 1.3 !important;
+    font-weight: 700;
+    color: var(--app-banner-heading);
+    margin-top: 0;
+}
+.app-module-banner .app-banner-heading p {
+    font-size: 16px !important;
+    line-height: 1.7 !important;
+    color: var(--app-banner-copy);
+    margin-bottom: 0;
+}
+
+@media (max-width: 767.98px) {
+    .app-module-banner {
+        --app-module-banner-min-height: 160px;
+    }
+    .app-module-banner .app-banner-heading :is(h1, h2) {
+        font-size: 26px !important;
+    }
+    .app-module-banner .app-banner-heading p {
+        font-size: 14px !important;
+    }
+}

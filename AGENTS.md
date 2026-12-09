@@ -1,21 +1,78 @@
 # Standar hasil pemrosesan
 
-## Referensi integrasi SATUSEHAT
+**Peta struktur proyek**
 
-- Saat membuat atau mengubah integrasi SATUSEHAT, rujuk modul yang sesuai dengan layanan untuk memeriksa alur pengiriman, field wajib, terminologi, dan referensi antar-resource FHIR. [Playbook SATUSEHAT Kementerian Kesehatan](https://satusehat.kemkes.go.id/platform/docs/id/playbook/)
-- Gunakan koleksi Postman di `public/assets/collection/` sebagai referensi lokal untuk contoh request, payload, dan respons sesuai layanan.
+```text
+interoperabilitas/
+├── app/
+│   ├── Config/Routes.php
+│   ├── Modules/Monitoring/                  # Modular HMVC
+│   │   ├── Controllers/Satusehat.php
+│   │   ├── Models/ModelSatusehat.php
+│   │   └── Views/v_Satusehat.php
+│   ├── Controllers/Restapi/Satusehat/      # Controller REST API
+│   ├── Models/Satusehat/                   # Model REST API
+│   └── Libraries/SatusehatResourceRecovery.php
+├── public/assets/
+│   ├── js/monitoring/dashboard.js          # JavaScript modul Monitoring
+│   └── collection/                         # Koleksi Postman SATUSEHAT
+├── nodejs/                                 # Runner REST API
+└── docs/design/
+    └── pallate_color.md                    # Palet warna antarmuka
+```
 
-## Penamaan file JavaScript resource SATUSEHAT
+Aturan umum berikut berlaku untuk Modular HMVC dan REST API.
 
-- Gunakan nama resource FHIR dalam huruf kecil sebagai awalan semua runner di `nodejs/`, lalu pisahkan layanan atau tindakan dengan underscore. Contoh `observation_rj_ttv_nadi.js`, `encounter_rj.js`, `servicerequest_lab.js`, dan `medicationrequest_order_nonracikan.js`. Runner tanpa keterangan tambahan memakai nama resource, seperti `patient.js` dan `practitioner.js`. Sesuaikan referensi script pada konfigurasi ketika mengganti nama file.
-
-## Akses database
+**Akses database**
 
 - Agen hanya boleh menjalankan operasi baca pada database. Aturan ini berlaku untuk semua environment, termasuk lokal, development, testing, dan production.
 - Agen dilarang mengubah data, skema, hak akses, atau konfigurasi database, baik melalui SQL langsung, migration, seeder, skrip, maupun pemanggilan endpoint, job, atau pengujian yang menulis ke database. Larangan ini tetap berlaku jika perubahan direncanakan untuk di-rollback.
 - Agen boleh mengubah kode aplikasi dan menyiapkan skrip SQL atau migration di workspace sesuai tugas. Eksekusi perubahan database dilakukan oleh pengguna. Untuk verifikasi alur yang menulis data, gunakan mock tanpa koneksi database.
 
-## Penulisan query model SATUSEHAT
+**Impor PHP**
+
+- Deklarasikan `use RuntimeException;` atau impor kelas PHP lainnya hanya jika kelas tersebut dirujuk melalui nama impornya di file yang sama. Hapus impor yang tidak dipakai.
+
+**Format kondisi**
+
+- Tulis seluruh kondisi `if` dan `elseif` pada satu baris, termasuk operator `&&` atau `||` dan kurung kurawal pembuka `{`. Tulis setiap pernyataan di dalam blok pada baris tersendiri dengan indentasi empat spasi.
+
+## Modular HMVC
+
+Bagian ini berlaku untuk modul di `app/Modules/` dan JavaScript antarmukanya.
+
+### Lokasi JavaScript antarmuka modul
+
+- Simpan JavaScript antarmuka untuk modul di `public/assets/js/<modul>/<controller>.js`. Gunakan nama folder modul dan nama kelas controller dalam huruf kecil. Contoh untuk controller `PengirimanLog` pada modul `Monitoring` adalah `public/assets/js/monitoring/pengirimanlog.js`.
+- Jika pengguna menetapkan nama file, gunakan nama tersebut di folder modul. Untuk dashboard modul `Monitoring`, gunakan `public/assets/js/monitoring/dashboard.js`.
+- Muat file JavaScript dari view terkait menggunakan `<script src="...">`. Simpan logika JavaScript halaman di file tersebut.
+
+### Penamaan view dan model modul
+
+- Untuk fitur di `app/Modules/<modul>/`, gunakan nama kelas controller dengan kapitalisasi yang sama sebagai dasar penamaan view dan model utama.
+- Simpan view utama sebagai `Views/v_<Controller>.php`. Contoh untuk controller `Satusehat` adalah `Views/v_Satusehat.php`.
+- Simpan model utama sebagai `Models/Model<Controller>.php` dan samakan nama kelas dengan nama file. Contoh untuk controller `Satusehat` adalah `Models/ModelSatusehat.php` dengan kelas `ModelSatusehat`.
+- Sesuaikan impor kelas model dan pemanggilan view di controller saat mengganti nama file.
+- Di awal setiap view modul, deklarasikan setiap variabel yang dikirim controller dengan PHPDoc `@var` sesuai tipe datanya. Contoh `/** @var string $environment */` dan `/** @var array<string, string> $tables */`.
+
+### Palet warna antarmuka
+
+Gunakan [palet warna antarmuka](docs/design/pallate_color.md) saat membuat atau mengubah antarmuka modul HMVC. Pertahankan pasangan warna latar dan teks untuk status kesalahan dan peringatan.
+
+## REST API
+
+Bagian ini berlaku untuk integrasi REST API SATUSEHAT dan runner di `nodejs/`.
+
+### Referensi integrasi SATUSEHAT
+
+- Saat membuat atau mengubah integrasi SATUSEHAT, rujuk modul yang sesuai dengan layanan untuk memeriksa alur pengiriman, field wajib, terminologi, dan referensi antar-resource FHIR. [Playbook SATUSEHAT Kementerian Kesehatan](https://satusehat.kemkes.go.id/platform/docs/id/playbook/)
+- Gunakan koleksi Postman di `public/assets/collection/` sebagai referensi lokal untuk contoh request, payload, dan respons sesuai layanan.
+
+### Penamaan file JavaScript resource SATUSEHAT
+
+- Gunakan nama resource FHIR dalam huruf kecil sebagai awalan semua runner di `nodejs/`, lalu pisahkan layanan atau tindakan dengan underscore. Contoh `observation_rj_ttv_nadi.js`, `encounter_rj.js`, `servicerequest_lab.js`, dan `medicationrequest_order_nonracikan.js`. Runner tanpa keterangan tambahan memakai nama resource, seperti `patient.js` dan `practitioner.js`. Sesuaikan referensi script pada konfigurasi ketika mengganti nama file.
+
+### Penulisan query model SATUSEHAT
 
 - Untuk query batch resource lanjutan yang mensyaratkan Encounter sudah tercatat, gunakan `FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A` sebagai sumber utama kandidat kunjungan. Hubungkan tabel sumber layanan dengan `JOIN` dan ambil ID Encounter dari `A.RESOURCE_ID`. Terapkan filter environment dan status Encounter yang berlaku, pertahankan satu baris per item layanan, lalu terapkan pengurutan dan batas batch. Untuk pembuatan Encounter pertama dan resource yang tidak bergantung pada Encounter, gunakan tabel sumber sesuai alur layanannya.
 
@@ -30,28 +87,20 @@
 - Jangan buat method publik yang hanya meneruskan nama tabel atau flag ke helper pembentuk SQL bersama. Tulis query DiagnosticReport langsung di `DiagnosticReportModel::laporanradiologi()` dan query Observation di `ObservationModel::observasiradiologi()`.
 - Tulis query sebagai satu blok SQL utuh di setiap method. Jangan merakit atau menyisipkan fragmen SQL dari variabel, termasuk daftar kolom `SELECT`, klausa `JOIN`, atau kondisi `WHERE` yang ditambahkan berdasarkan flag. Tulis kolom dan `JOIN` Observation langsung di query DiagnosticReport jika diperlukan.
 
-## Performa query batch SATUSEHAT
+### Performa query batch SATUSEHAT
 
 - Pilih hanya kolom yang diperlukan oleh controller dan penyimpanan log. Gunakan `EXISTS` untuk memeriksa keberadaan baris dan `NOT EXISTS` untuk mengecualikan item yang lognya sudah berhasil. Gunakan `JOIN` jika kolom tabel terkait diperlukan di hasil.
 - Pertahankan satu baris per item logis sebelum menerapkan batas batch. Periksa kardinalitas relasi sebelum menambahkan JOIN agar satu item tidak dikirim berulang dan nilai agregat seperti jumlah obat tidak terhitung ganda. Gunakan kolom pembeda yang stabil jika tanggal pengurutan sama.
 - Pertahankan filter layanan, environment, persetujuan, status, dan deduplikasi saat mengoptimalkan query. Untuk kolom relasi dan filter, utamakan perbandingan langsung dengan tipe data yang sesuai. Gunakan `UPPER`, `TRIM`, atau konversi tipe saat normalisasi memang diperlukan oleh data sumber.
 - Jika akses baca tersedia, verifikasi perubahan dengan membandingkan jumlah dan kunci item hasil query sebelum dan sesudah. Gunakan rencana eksekusi atau statistik SELECT yang tersedia untuk menilai performa. Siapkan usulan SQL indeks di workspace jika diperlukan dan serahkan eksekusinya kepada pengguna.
 
-## Penulisan JOIN di query SQL
+### Penulisan JOIN di query SQL
 
 - Gunakan `JOIN` untuk semua penggabungan tabel pada query model SATUSEHAT. Jangan gunakan `LEFT JOIN` atau `LEFT OUTER JOIN`.
 - Ambil `PRACTITIONER_ID` dari `IHS_ID` melalui `JOIN` ke `SR01_GEN_USER_DATA`. Jangan gunakan subquery skalar berkorelasi di daftar `SELECT` untuk mengambil ID praktisi. Pertahankan kondisi pencocokan lokasi dan pengguna serta filter status aktif dan IHS ID yang berlaku. Jika beberapa baris praktisi cocok, selesaikan duplikasi secara deterministik di SQL sebelum menerapkan batas batch agar hasil tetap satu baris per item layanan.
 - Tulis nama tabel dan alias pada baris `JOIN`, lalu tulis kondisi relasi pada baris `ON`. Contoh penulisan dapat dilihat pada `JOIN SR01_SATUSEHAT_TRANS_ENCOUNTER S` di `app/Models/Satusehat/ProcedureModel.php`.
 
-## Impor PHP
-
-- Deklarasikan `use RuntimeException;` atau impor kelas PHP lainnya hanya jika kelas tersebut dirujuk melalui nama impornya di file yang sama. Hapus impor yang tidak dipakai.
-
-## Format kondisi
-
-- Tulis seluruh kondisi `if` dan `elseif` pada satu baris, termasuk operator `&&` atau `||` dan kurung kurawal pembuka `{`. Tulis setiap pernyataan di dalam blok pada baris tersendiri dengan indentasi empat spasi.
-
-## Constructor controller SATUSEHAT
+### Constructor controller SATUSEHAT
 
 - Deklarasikan properti bertipe sebelum `__construct()`. Inisialisasi model, `ResourceLogModel`, dan `SatusehatClient` di constructor sesuai kebutuhan controller.
 - Jika controller memerlukan konfigurasi environment, baca `env('CI_ENVIRONMENT')` sekali di constructor dan simpan sebagai `$this->environment`. Jika alur development berbeda, turunkan `$this->isDevelopment` dari properti tersebut.
@@ -77,7 +126,7 @@ public function __construct()
 }
 ```
 
-## Pembuka method endpoint batch SATUSEHAT
+### Pembuka method endpoint batch SATUSEHAT
 
 - Mulai setiap method endpoint batch dengan header `Cache-Control: no-store`, lalu simpan daftar item dari model di `$resultmodels`. Gunakan `$this->environment` jika query membutuhkan environment.
 - Jika daftar item kosong, segera kembalikan JSON dengan `message` yang sesuai dengan layanan dan `results` berupa array kosong. Mulai `foreach` setelah pemeriksaan ini.
@@ -94,7 +143,7 @@ if ($resultmodels === []) {
 }
 ```
 
-## Inisialisasi batch dan iterasi
+### Inisialisasi batch dan iterasi
 
 - Setelah pemeriksaan daftar kosong, inisialisasi `$batchResults = [];` sebelum `foreach ($resultmodels as $listdata)`.
 - Setiap iterasi dimulai dengan `$result = [];`. Reset `$body` untuk endpoint yang menyusun payload dan `$data` jika dipakai untuk menyiapkan referensi. Susun `$identifier` dari kolom yang sesuai dengan layanan jika payload memerlukannya.
@@ -126,12 +175,12 @@ foreach ($resultmodels as $listdata) {
 }
 ```
 
-## Referensi production dan development
+### Referensi production dan development
 
 - Isi referensi lokal atau fixture yang sudah tersedia ke `$data` tepat setelah `$result['upstream_status'] = null;`. Gunakan nilai dari `$listdata` pada production dan fixture SATUSEHAT pada development. Untuk referensi yang wajib berasal dari resource upstream, isi setelah respons GET lolos validasi. Aturan khusus pasien dari Encounter di bawah berlaku pada kedua environment.
 - Ambil ID pasien dan praktisi sandbox melalui `SatusehatSandboxFixtures`. Jika payload memakai nomor rekam medis atau lokasi di development, gunakan nomor rekam medis dan ID lokasi uji yang ditetapkan untuk layanan tersebut. Isi setiap field `$data` pada satu baris dan gunakan nilainya saat menyusun field atau referensi terkait di `$body`.
 
-## Referensi subject dari Encounter
+### Referensi subject dari Encounter
 
 - Untuk resource lanjutan yang membawa referensi pasien, ambil `Encounter.subject.reference` dari hasil GET `Encounter/{ENCOUNTER_ID}` pada environment yang sama. Tulis nilainya di field FHIR yang sesuai, misalnya `subject.reference` atau `patient.reference`. Pengecualian berlaku untuk EOC, Patient, Practitioner, pembuatan Encounter pertama, dan resource yang tidak memiliki field pasien seperti Medication.
 - Pada alur ini, model mengambil `ENCOUNTER_ID` dari tabel transaksi Encounter. Query model cukup memakai ID tersebut tanpa `JOIN` ke tabel pasien untuk mengambil subject. Gunakan referensi `Patient/{id}` dari respons Encounter pada production dan development.
@@ -164,13 +213,13 @@ $body['subject'] = [
 ];
 ```
 
-## Format payload
+### Format payload
 
 - Susun array payload secara bertingkat. Tulis setiap key, elemen array, serta kurung pembuka dan penutup array bersarang pada baris terpisah dengan indentasi empat spasi per tingkat.
 - Aturan format bertingkat ini hanya berlaku untuk payload, seperti `$body` yang dikirim ke SATUSEHAT. Untuk array lain, ikuti format yang sudah digunakan pada bagian kode tersebut.
 - Gunakan satu variabel `$body` untuk menyusun payload dan reset dengan `$body = [];` pada awal setiap iterasi kunjungan.
 
-## Respons upstream dan HTTP 429
+### Respons upstream dan HTTP 429
 
 - Setelah memanggil SATUSEHAT, simpan respons HTTP di `$response`, kode HTTP di `$responsecode`, dan isi JSON yang sudah diurai di `$resource`.
 - Jika kode HTTP adalah `429`, panggil `$this->setRateLimitResult($response, $result)`, tambahkan hasil item ke `$batchResults`, lalu hentikan `foreach` dengan `break`. Kembalikan daftar hasil batch melalui respons JSON setelah perulangan.
@@ -203,14 +252,14 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 }
 ```
 
-## Penulisan fungsi pencarian SATUSEHAT
+### Penulisan fungsi pencarian SATUSEHAT
 
 - Tempatkan pencarian di `app/Libraries/SatusehatResourceRecovery.php`. Buat satu method untuk masing-masing resource. Tulis nama resource, parameter GET, dan validasi hasil langsung di method tersebut. Jangan meneruskan nama resource, query, payload, dan identifier ke helper pencarian generik seperti `findMatchingResource()`.
 - Gunakan `findConditions()`, `findComposition()`, dan `findServiceRequest()` sebagai contoh urutan pemrosesan dalam setiap method pencarian. Panggil GET melalui `SatusehatClient`, simpan kode HTTP di `$responsecode`, uraikan isi respons ke `$bundle`, lalu ambil `$entries`. Validasi HTTP `200`, resource `Bundle` bertipe `searchset`, dan `entry` berupa array sebelum mengolah hasil. Aturan Bundle berlaku untuk pencarian koleksi. GET langsung berdasarkan ID memvalidasi jenis resource dan ID yang diminta.
 - Tolak hasil yang masih memiliki tautan `next`. Dalam iterasi `$entries`, periksa `OperationOutcome` dan hentikan pencarian jika ada issue berlevel `error` atau `fatal`. Hitung entri resource di luar `OperationOutcome` dan pastikan jumlahnya sesuai `Bundle.total` jika tersedia.
 - Kembalikan `[$response, $hasil]` agar controller bisa membaca status HTTP dan `Retry-After`. Gunakan `null` jika pencarian gagal, hasil belum lengkap, atau kecocokan resource tunggal belum unik sesuai aturan resource tersebut. Untuk pencarian daftar seperti Condition, kembalikan daftar yang sudah divalidasi, termasuk array kosong jika tidak ada hasil dan pencarian berhasil.
 
-## Pemulihan resource duplikat
+### Pemulihan resource duplikat
 
 - Controller memanggil method pencarian di `SatusehatResourceRecovery`, menangani hasil batch, dan menyimpan log melalui `ResourceLogModel`.
 - Periksa semua item `OperationOutcome.issue` dengan `foreach (is_array($issues) ? $issues : [] as $issue)`. Kumpulkan pesan dari `details.text` atau `code` beserta `diagnostics`. Jika salah satu issue memiliki `issue.code === 'duplicate'`, tandai item batch sebagai duplikat. Jika SATUSEHAT memberi kode issue lain, gunakan nomor aturan duplikat yang terverifikasi, seperti `RuleNumber: 20002` pada Composition dan ServiceRequest.
@@ -220,7 +269,7 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 - Jika pencarian mengembalikan HTTP `429`, ikuti aturan penghentian batch dan `Retry-After`. Jika hasil pencarian belum lengkap atau ambigu, isi `upstream_status` dari respons pencarian, tambahkan hasil `Check Failed` ke `$batchResults`, dan lanjutkan ke item berikutnya.
 - Setelah resource yang cocok ditemukan, simpan ID dan metadata dari SATUSEHAT melalui `saveResource()` atau `saveBundle()` sesuai jenis pengiriman. Kembalikan `Success` jika log berhasil disimpan atau `Log Failed` jika gagal. Jangan lakukan POST ulang untuk item yang sudah dipulihkan.
 
-### Contoh penanganan error ServiceRequest
+#### Contoh penanganan error ServiceRequest
 
 Letakkan blok ini di dalam foreach setelah penanganan HTTP 429 dari POST dan blok DEBUG, sebelum penyimpanan log. Setelah pencarian duplikat berhasil, gunakan resource yang ditemukan dan kode HTTP pencarian untuk validasi serta penyimpanan log.
 
@@ -273,7 +322,7 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 }
 ```
 
-## Penyimpanan log resource
+### Penyimpanan log resource
 
 - Gunakan `JENIS = '6'` untuk Observation `RJ_TTV_SUHU`, baik pada filter log model maupun penyimpanan log.
 
@@ -308,7 +357,7 @@ $result['satusehat_id']    = $resource->id;
 $batchResults[] = $result;
 ```
 
-## Format hasil
+### Format hasil
 
 - Tulis setiap field hasil pada satu baris. Letakkan seluruh penugasan, termasuk ekspresi ternary, pada baris yang sama. Gunakan aturan format payload untuk tag atau key dalam array bersarang.
 - Gunakan array asosiatif untuk hasil setiap item. Isi setiap field dengan penugasan per key seperti pada contoh. `status` berisi kode hasil, `message` berisi pesan yang dapat dibaca, dan `upstream_status` berisi status HTTP dari layanan upstream atau `null` jika statusnya tidak tersedia.

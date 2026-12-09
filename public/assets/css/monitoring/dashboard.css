@@ -1,0 +1,120 @@
+.satusehat-monitor {
+    --monitor-primary: #087e82;
+    --monitor-primary-hover: #066b6e;
+    --monitor-accent: #eaf6f4;
+    --monitor-text: #234a54;
+    --monitor-error-bg: #fde9e9;
+    --monitor-error-text: #a63c45;
+    --monitor-warning-bg: #fff4d6;
+    --monitor-warning-text: #805800;
+    --monitor-border: color-mix(in srgb, var(--monitor-primary) 21%, white);
+
+    background: linear-gradient(180deg, var(--monitor-accent), #f8fbfa 24rem);
+    color: var(--monitor-text);
+}
+
+.satusehat-banner {
+    --app-module-banner-min-height: 128px;
+    box-shadow: 0 12px 30px rgb(35 74 84 / 12%);
+}
+
+.satusehat-monitor .satusehat-fullscreen {
+    background: var(--monitor-primary);
+    border: 1px solid var(--monitor-accent);
+    color: #fff;
+}
+
+.satusehat-monitor .satusehat-fullscreen i,
+.satusehat-monitor .satusehat-fullscreen:hover,
+.satusehat-monitor .satusehat-fullscreen:focus-visible {
+    color: #fff;
+}
+
+.satusehat-monitor .satusehat-fullscreen:hover,
+.satusehat-monitor .satusehat-fullscreen:focus-visible {
+    background: var(--monitor-primary-hover);
+}
+
+.satusehat-monitor .satusehat-fullscreen:focus-visible {
+    outline: 2px solid var(--monitor-accent);
+    outline-offset: 3px;
+}
+
+.satusehat-card.card {
+    --monitor-card-padding: .875rem 1rem;
+    border: 1px solid var(--monitor-border);
+    border-radius: 1rem;
+    box-shadow: 0 5px 20px rgb(35 74 84 / 7%);
+}
+
+.satusehat-card-heading {
+    background: var(--monitor-accent);
+    border-bottom: 1px solid var(--monitor-border);
+    min-height: 5.75rem;
+    padding: var(--monitor-card-padding);
+}
+
+.satusehat-resource {
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+
+.satusehat-card-title {
+    color: var(--monitor-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.satusehat-table-name {
+    color: var(--monitor-text);
+    font-size: .75rem;
+    margin-top: .25rem;
+    overflow-wrap: anywhere;
+}
+
+.satusehat-live {
+    background: var(--monitor-primary);
+    border-radius: 50%;
+    flex: 0 0 .5rem;
+    height: .5rem;
+    width: .5rem;
+}
+
+.satusehat-total {
+    background: #fff;
+    border: 1px solid var(--monitor-border);
+    border-radius: .75rem;
+    color: var(--monitor-primary-hover);
+    font-size: clamp(1.125rem, 2vw, 1.5rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+    margin-left: auto;
+    padding: .375rem .625rem;
+}
+
+.satusehat-card .satusehat-card-body {
+    padding: var(--monitor-card-padding);
+}
+
+.satusehat-chart {
+    min-height: 250px;
+}
+
+.satusehat-chart .apexcharts-gridline {
+    stroke: var(--monitor-border);
+}
+
+.satusehat-status {
+    background: var(--monitor-warning-bg);
+    border-radius: .5rem;
+    color: var(--monitor-warning-text);
+    padding: .5rem .75rem;
+}
+
+.satusehat-status[data-severity="error"] {
+    background: var(--monitor-error-bg);
+    color: var(--monitor-error-text);
+}

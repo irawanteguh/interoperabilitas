@@ -14,12 +14,15 @@
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700" />
-<link rel="shortcut icon" href="<?= base_url('assets/favicon/favicon.ico') ?>" />
+<link rel="shortcut icon" href="<?= esc(($assetUrl ?? 'base_url')('assets/favicon/favicon.ico'), 'attr') ?>" />
 
-<link href="<?= base_url('assets/plugins/bootstrap-icons/bootstrap-icons.css') ?>" rel="stylesheet" type="text/css" />
-<link href="<?= base_url('assets/plugins/animate.css/animate.min.css') ?>" rel="stylesheet" type="text/css" />
-<link href="<?= base_url('assets/plugins/fontawesome-6.5.1/css/all.min.css') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/plugins/bootstrap-icons/bootstrap-icons.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/plugins/animate.css/animate.min.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/plugins/fontawesome-6.5.1/css/all.min.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
 
-<link href="<?= base_url('assets/routingsystem/custom/fullcalendar/fullcalendar.bundle.css') ?>" rel="stylesheet" type="text/css" />
-<link href="<?= base_url('assets/routingsystem/global/plugins.bundle.css') ?>" rel="stylesheet" type="text/css" />
-<link href="<?= base_url('assets/routingsystem/css/style.bundle.css') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/routingsystem/custom/fullcalendar/fullcalendar.bundle.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/routingsystem/global/plugins.bundle.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
+<link href="<?= esc(($assetUrl ?? 'base_url')('assets/routingsystem/css/style.bundle.css'), 'attr') ?>" rel="stylesheet" type="text/css" />
+<?php foreach ($pageStyles ?? [] as $pageStyle): ?>
+    <link href="<?= esc(($assetUrl ?? 'base_url')($pageStyle), 'attr') ?>" rel="stylesheet" />
+<?php endforeach; ?>

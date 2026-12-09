@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class ResourceLogModel extends Model
 {
-    private const TABLES = [
+    public const TABLES = [
         'Encounter'             => 'SR01_SATUSEHAT_TRANS_ENCOUNTER',
         'Condition'             => 'SR01_SATUSEHAT_TRANS_CONDITION',
         'ServiceRequest'        => 'SR01_SATUSEHAT_TRANS_SERVICEREQUEST',
