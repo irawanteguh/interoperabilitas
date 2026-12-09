@@ -63,10 +63,12 @@ class EncounterModel extends Model
 
             FROM SR01_KEU_EPISODE A
 
-            LEFT JOIN SR01_GEN_PASIEN_MS P
+            JOIN SR01_GEN_PASIEN_MS P
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
+                AND P.SATUSEHAT_ID IS NOT NULL
+                AND P.SATUSEHAT_ID NOT IN ('X', 'NOT FOUND')
 
             JOIN SR01_SATUSEHAT_LOCATION L
                 ON L.VALUE = A.POLI_ID
@@ -78,7 +80,7 @@ class EncounterModel extends Model
                 ON U.DOKTER_ID = A.DOKTER_ID
                 AND U.LOKASI_ID = A.LOKASI_ID
                 AND U.AKTIF = '1'
-                AND U.IHS_ID <> 'NOT FOUND'
+                AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN (
                 SELECT DISTINCT EPISODE_ID
@@ -229,6 +231,8 @@ class EncounterModel extends Model
                 ON P.PASIEN_ID = A.PASIEN_ID
                 AND P.LOKASI_ID = A.LOKASI_ID
                 AND P.AKTIF = '1'
+                AND P.SATUSEHAT_ID IS NOT NULL
+                AND P.SATUSEHAT_ID NOT IN ('X', 'NOT FOUND')
 
             JOIN SR01_SATUSEHAT_LOCATION L
                 ON L.VALUE = A.POLI_ID
@@ -240,7 +244,7 @@ class EncounterModel extends Model
                 ON U.DOKTER_ID = SR01_GET_DOKTERID_IGD_AKHIR(A.EPISODE_ID)
                 AND U.LOKASI_ID = A.LOKASI_ID
                 AND U.AKTIF = '1'
-                AND U.IHS_ID <> 'NOT FOUND'
+                AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN (
                 SELECT DISTINCT EPISODE_ID
@@ -361,7 +365,7 @@ class EncounterModel extends Model
                 ON U.DOKTER_ID = A.DOKTER_ID
                 AND U.LOKASI_ID = A.LOKASI_ID
                 AND U.AKTIF = '1'
-                AND U.IHS_ID <> 'NOT FOUND'
+                AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN (
                 SELECT DISTINCT EPISODE_ID

@@ -53,7 +53,7 @@ class ServiceRequestModel extends Model
                 ON U.LOKASI_ID = '001'
             AND U.DOKTER_ID = B.CREATED_BY
             AND U.AKTIF = '1'
-            AND U.IHS_ID <> 'NOT FOUND'
+            AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
 
             JOIN SR01_SATUSEHAT_MAPPING_RAD M
                 ON M.LOKASI_ID = '001'

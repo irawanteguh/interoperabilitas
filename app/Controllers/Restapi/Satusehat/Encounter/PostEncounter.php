@@ -64,13 +64,13 @@ class PostEncounter extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
-            if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
-                $batchResults[] = $result;
-                if ($result['upstream_status'] === 429) {
-                    break;
-                }
-                continue;
-            }
+            // if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
+            //     $batchResults[] = $result;
+            //     if ($result['upstream_status'] === 429) {
+            //         break;
+            //     }
+            //     continue;
+            // }
 
             if (! $this->isDevelopment) {
                 $data['patient']['id']        = $listdata->PATIENTID;
@@ -483,13 +483,13 @@ class PostEncounter extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
-            if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
-                $batchResults[] = $result;
-                if ($result['upstream_status'] === 429) {
-                    break;
-                }
-                continue;
-            }
+            // if ($this->environment === 'production' && ! $this->resolvePatient($listdata, $result)) {
+            //     $batchResults[] = $result;
+            //     if ($result['upstream_status'] === 429) {
+            //         break;
+            //     }
+            //     continue;
+            // }
 
             if (! $this->isDevelopment) {
                 $data['patient']['id']        = $listdata->PATIENTID;
@@ -1323,6 +1323,7 @@ class PostEncounter extends BaseController
         $saved = $this->patientModel->updatedatapatient($listdata->PASIEN_ID, [
             'SATUSEHAT_ID' => $patient->id,
         ]);
+
         if (! $saved) {
             $result['status'] = 'Update Failed';
             $result['message'] = 'ID SATUSEHAT pasien ditemukan, tetapi pembaruan master pasien gagal. Encounter belum dikirim.';
