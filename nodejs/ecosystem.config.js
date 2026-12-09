@@ -3,6 +3,20 @@
 module.exports = {
     apps: [
         {
+            name: 'interoperabilitas-practitioner',
+            cwd: __dirname,
+            script: './practitioner.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-patient',
+            cwd: __dirname,
+            script: './patient.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-observation-rj-ttv-nadi',
             cwd: __dirname,
             script: './observation_rj_ttv_nadi.js',
