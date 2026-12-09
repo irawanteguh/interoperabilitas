@@ -67,7 +67,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 1 ROWS ONLY
+            FETCH FIRST 30 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -134,7 +134,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 10 ROWS ONLY
+            FETCH FIRST 30 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -201,7 +201,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 10 ROWS ONLY
+            FETCH FIRST 30 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -269,7 +269,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 10 ROWS ONLY
+            FETCH FIRST 30 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -336,7 +336,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 10 ROWS ONLY
+            FETCH FIRST 30 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();

@@ -284,6 +284,23 @@ class EncounterModel extends Model
                 AND A.STATUS_EPISODE = '55'
                 AND A.POLI_ID = 'UGD01'
 
+                AND EXISTS (
+                    SELECT 1
+                    FROM SR01_MED_PRWT_TR E
+                    WHERE E.LOKASI_ID='001'
+                    AND   E.AKTIF='1'
+                    AND   E.PASIEN_ID=A.PASIEN_ID
+                    AND   E.EPISODE_ID=A.EPISODE_ID
+                    AND EXISTS (
+                        SELECT 1
+                        FROM SR01_MED_UGD_HSLAKHIR F
+                        WHERE F.AKTIF='1'
+                        AND   F.PULANG='PULANG3'
+                        AND   F.TRANS_ID=E.TRANS_ID
+                    )
+                    
+                )
+
                 AND NOT EXISTS (
                     SELECT 1
                     FROM SR01_SATUSEHAT_TRANS_ENCOUNTER E
@@ -391,6 +408,7 @@ class EncounterModel extends Model
                 AND A.AKTIF = '1'
                 AND A.JENIS_EPISODE = 'I'
                 AND A.STATUS_EPISODE = '55'
+                AND A.PULANG_ID='P01'
 
                 AND NOT EXISTS (
                     SELECT 1
