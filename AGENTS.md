@@ -20,6 +20,7 @@
 - Untuk query batch resource lanjutan yang mensyaratkan Encounter sudah tercatat, gunakan `FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A` sebagai sumber utama kandidat kunjungan. Hubungkan tabel sumber layanan dengan `JOIN` dan ambil ID Encounter dari `A.RESOURCE_ID`. Terapkan filter environment dan status Encounter yang berlaku, pertahankan satu baris per item layanan, lalu terapkan pengurutan dan batas batch. Untuk pembuatan Encounter pertama dan resource yang tidak bergantung pada Encounter, gunakan tabel sumber sesuai alur layanannya.
 
 - Jangan gunakan pola `ROW_NUMBER() AS ITEM_RANK` dengan filter `WHERE ITEM_RANK = 1`. Jika satu item memiliki beberapa baris sumber, pilih baris yang sesuai di SQL dengan urutan yang deterministik sebelum menerapkan batas batch.
+- Jangan gunakan `ROWID` atau subquery skalar berkorelasi yang membandingkan `ROWID` untuk memilih satu baris sumber pada query batch. Saring baris sumber yang valid, pilih satu hasil per kunci item secara deterministik di SQL, lalu hubungkan hasilnya dengan `JOIN`. Utamakan tanggal terbaru dan gunakan kunci atau kolom data yang stabil sebagai pembeda saat tanggal sama. Kolom yang dipakai bersama harus berasal dari baris sumber yang sama.
 
 - Urutkan hasil query batch dengan `ORDER BY CREATED_DATE DESC` sebagai urutan utama, lalu gunakan `FETCH FIRST 10 ROWS ONLY`. Untuk query dengan `GROUP BY`, gunakan `ORDER BY MAX(A.CREATED_DATE) DESC NULLS LAST` sebagai urutan utama dan sesuaikan alias `A` dengan tabel sumber tanggal. Kembalikan hasil `getResult()` langsung dari method model. Lakukan pengelompokan atau pengurutan yang diperlukan di SQL, tanpa perulangan atau pengurutan ulang hasil query di PHP pada model.
 - Khusus query batch Encounter Rawat Jalan dan IGD, gunakan `ORDER BY A.TGL_MASUK DESC` sebagai urutan utama sebelum `FETCH FIRST 10 ROWS ONLY`.
@@ -39,6 +40,7 @@
 ## Penulisan JOIN di query SQL
 
 - Gunakan `JOIN` untuk semua penggabungan tabel pada query model SATUSEHAT. Jangan gunakan `LEFT JOIN` atau `LEFT OUTER JOIN`.
+- Ambil `PRACTITIONER_ID` dari `IHS_ID` melalui `JOIN` ke `SR01_GEN_USER_DATA`. Jangan gunakan subquery skalar berkorelasi di daftar `SELECT` untuk mengambil ID praktisi. Pertahankan kondisi pencocokan lokasi dan pengguna serta filter status aktif dan IHS ID yang berlaku. Jika beberapa baris praktisi cocok, selesaikan duplikasi secara deterministik di SQL sebelum menerapkan batas batch agar hasil tetap satu baris per item layanan.
 - Tulis nama tabel dan alias pada baris `JOIN`, lalu tulis kondisi relasi pada baris `ON`. Contoh penulisan dapat dilihat pada `JOIN SR01_SATUSEHAT_TRANS_ENCOUNTER S` di `app/Models/Satusehat/ProcedureModel.php`.
 
 ## Impor PHP

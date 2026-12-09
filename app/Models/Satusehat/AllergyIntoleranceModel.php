@@ -9,22 +9,13 @@ class AllergyIntoleranceModel extends Model
     public function alergiudangrawatjalan(string $environment): array
     {
         $query = <<<'SQL'
-            SELECT LOKASI_ID, PASIEN_ID, EPISODE_ID, DOKTER_ID, ENCOUNTER_ID, PRACTITIONER_ID
+            SELECT E.LOKASI_ID, E.PASIEN_ID, E.EPISODE_ID, E.DOKTER_ID, E.ENCOUNTER_ID, U.IHS_ID AS PRACTITIONER_ID
             FROM (
                 SELECT
                     A.LOKASI_ID,
                     A.PASIEN_ID,
                     A.EPISODE_ID,
                     A.DOKTER_ID,
-                    (
-                        SELECT MAX(U.IHS_ID)
-                        FROM SR01_GEN_USER_DATA U
-                        WHERE U.LOKASI_ID = A.LOKASI_ID
-                            AND U.DOKTER_ID = A.DOKTER_ID
-                            AND U.AKTIF = '1'
-                            AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
-                        HAVING COUNT(DISTINCT U.IHS_ID) = 1
-                    ) AS PRACTITIONER_ID,
                     A.RESOURCE_ID AS ENCOUNTER_ID,
                     A.CREATED_DATE,
                     ROW_NUMBER() OVER (
@@ -53,9 +44,19 @@ class AllergyIntoleranceModel extends Model
                             AND L.IDENTIFIER = 'UDANG-' || A.PASIEN_ID
                             AND L.STATUS = 'Success'
                     )
-            )
-            WHERE ENCOUNTER_RANK = 1
-            ORDER BY CREATED_DATE DESC NULLS LAST, ENCOUNTER_ID ASC
+            ) E
+            JOIN (
+                SELECT LOKASI_ID, DOKTER_ID, MAX(IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA
+                WHERE AKTIF = '1'
+                    AND IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY LOKASI_ID, DOKTER_ID
+                HAVING COUNT(DISTINCT IHS_ID) = 1
+            ) U
+                ON U.LOKASI_ID = E.LOKASI_ID
+                AND U.DOKTER_ID = E.DOKTER_ID
+            WHERE E.ENCOUNTER_RANK = 1
+            ORDER BY E.CREATED_DATE DESC NULLS LAST, E.ENCOUNTER_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
 

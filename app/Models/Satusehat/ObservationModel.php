@@ -17,36 +17,42 @@ class ObservationModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.NADI,
                 TO_CHAR(B.CREATED_DATE - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS EFFECTIVE_DATETIME,
-                (
-                    SELECT C.IHS_ID
-                    FROM SR01_GEN_USER_DATA C
-                    WHERE C.LOKASI_ID = A.LOKASI_ID
-                        AND C.AKTIF = '1'
-                        AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
-                        AND C.IHS_ID NOT IN ('NOT FOUND', 'X')
-                    ORDER BY C.USER_ID, C.IHS_ID
-                    FETCH FIRST 1 ROW ONLY
-                ) AS PRACTITIONER_ID
+                C.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            JOIN SR01_MED_ASSESMEN_AWAL B
+            JOIN (
+                SELECT
+                    M.LOKASI_ID,
+                    M.PASIEN_ID,
+                    M.EPISODE_ID,
+                    MAX(M.CREATED_DATE) AS CREATED_DATE,
+                    MIN(M.CREATED_BY) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.NADI DESC) AS CREATED_BY,
+                    MIN(M.NADI) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.NADI DESC) AS NADI
+                FROM SR01_MED_ASSESMEN_AWAL M
+                WHERE M.LOKASI_ID = '001'
+                    AND M.AKTIF = '1'
+                    AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
+                    AND M.CREATED_DATE IS NOT NULL
+                    AND REGEXP_LIKE(TRIM(M.NADI), '^[0-9]+([.][0-9]+)?$')
+                    AND REGEXP_LIKE(TRIM(M.NADI), '[1-9]')
+                GROUP BY M.LOKASI_ID, M.PASIEN_ID, M.EPISODE_ID
+            ) B
                 ON B.LOKASI_ID = A.LOKASI_ID
                 AND B.PASIEN_ID = A.PASIEN_ID
                 AND B.EPISODE_ID = A.EPISODE_ID
-                AND B.ROWID = (
-                    SELECT M.ROWID
-                    FROM SR01_MED_ASSESMEN_AWAL M
-                    WHERE M.LOKASI_ID = A.LOKASI_ID
-                        AND M.PASIEN_ID = A.PASIEN_ID
-                        AND M.EPISODE_ID = A.EPISODE_ID
-                        AND M.AKTIF = '1'
-                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
-                        AND M.CREATED_DATE IS NOT NULL
-                        AND REGEXP_LIKE(TRIM(M.NADI), '^[0-9]+([.][0-9]+)?$')
-                        AND REGEXP_LIKE(TRIM(M.NADI), '[1-9]')
-                    ORDER BY M.CREATED_DATE DESC, M.ROWID DESC
-                    FETCH FIRST 1 ROW ONLY
-                )
+
+            JOIN (
+                SELECT
+                    U.LOKASI_ID,
+                    'SIRS01_' || UPPER(U.USER_ID) AS CREATED_BY,
+                    MIN(U.IHS_ID) KEEP (DENSE_RANK FIRST ORDER BY U.USER_ID, U.IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA U
+                WHERE U.AKTIF = '1'
+                    AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY U.LOKASI_ID, UPPER(U.USER_ID)
+            ) C
+                ON C.LOKASI_ID = A.LOKASI_ID
+                AND C.CREATED_BY = UPPER(B.CREATED_BY)
 
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
@@ -67,7 +73,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 30 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -84,36 +90,42 @@ class ObservationModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.PERNAPASAN,
                 TO_CHAR(B.CREATED_DATE - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS EFFECTIVE_DATETIME,
-                (
-                    SELECT C.IHS_ID
-                    FROM SR01_GEN_USER_DATA C
-                    WHERE C.LOKASI_ID = A.LOKASI_ID
-                        AND C.AKTIF = '1'
-                        AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
-                        AND C.IHS_ID NOT IN ('NOT FOUND', 'X')
-                    ORDER BY C.USER_ID, C.IHS_ID
-                    FETCH FIRST 1 ROW ONLY
-                ) AS PRACTITIONER_ID
+                C.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            JOIN SR01_MED_ASSESMEN_AWAL B
+            JOIN (
+                SELECT
+                    M.LOKASI_ID,
+                    M.PASIEN_ID,
+                    M.EPISODE_ID,
+                    MAX(M.CREATED_DATE) AS CREATED_DATE,
+                    MIN(M.CREATED_BY) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.PERNAPASAN DESC) AS CREATED_BY,
+                    MIN(M.PERNAPASAN) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.PERNAPASAN DESC) AS PERNAPASAN
+                FROM SR01_MED_ASSESMEN_AWAL M
+                WHERE M.LOKASI_ID = '001'
+                    AND M.AKTIF = '1'
+                    AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
+                    AND M.CREATED_DATE IS NOT NULL
+                    AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '^[0-9]+([.][0-9]+)?$')
+                    AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '[1-9]')
+                GROUP BY M.LOKASI_ID, M.PASIEN_ID, M.EPISODE_ID
+            ) B
                 ON B.LOKASI_ID = A.LOKASI_ID
                 AND B.PASIEN_ID = A.PASIEN_ID
                 AND B.EPISODE_ID = A.EPISODE_ID
-                AND B.ROWID = (
-                    SELECT M.ROWID
-                    FROM SR01_MED_ASSESMEN_AWAL M
-                    WHERE M.LOKASI_ID = A.LOKASI_ID
-                        AND M.PASIEN_ID = A.PASIEN_ID
-                        AND M.EPISODE_ID = A.EPISODE_ID
-                        AND M.AKTIF = '1'
-                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
-                        AND M.CREATED_DATE IS NOT NULL
-                        AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '^[0-9]+([.][0-9]+)?$')
-                        AND REGEXP_LIKE(TRIM(M.PERNAPASAN), '[1-9]')
-                    ORDER BY M.CREATED_DATE DESC, M.ROWID DESC
-                    FETCH FIRST 1 ROW ONLY
-                )
+
+            JOIN (
+                SELECT
+                    U.LOKASI_ID,
+                    'SIRS01_' || UPPER(U.USER_ID) AS CREATED_BY,
+                    MIN(U.IHS_ID) KEEP (DENSE_RANK FIRST ORDER BY U.USER_ID, U.IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA U
+                WHERE U.AKTIF = '1'
+                    AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY U.LOKASI_ID, UPPER(U.USER_ID)
+            ) C
+                ON C.LOKASI_ID = A.LOKASI_ID
+                AND C.CREATED_BY = UPPER(B.CREATED_BY)
 
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
@@ -134,7 +146,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 30 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -151,36 +163,42 @@ class ObservationModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.TD_ATAS,
                 TO_CHAR(B.CREATED_DATE - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS EFFECTIVE_DATETIME,
-                (
-                    SELECT C.IHS_ID
-                    FROM SR01_GEN_USER_DATA C
-                    WHERE C.LOKASI_ID = A.LOKASI_ID
-                        AND C.AKTIF = '1'
-                        AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
-                        AND C.IHS_ID NOT IN ('NOT FOUND', 'X')
-                    ORDER BY C.USER_ID, C.IHS_ID
-                    FETCH FIRST 1 ROW ONLY
-                ) AS PRACTITIONER_ID
+                C.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            JOIN SR01_MED_ASSESMEN_AWAL B
+            JOIN (
+                SELECT
+                    M.LOKASI_ID,
+                    M.PASIEN_ID,
+                    M.EPISODE_ID,
+                    MAX(M.CREATED_DATE) AS CREATED_DATE,
+                    MIN(M.CREATED_BY) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.TD_ATAS DESC) AS CREATED_BY,
+                    MIN(M.TD_ATAS) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.TD_ATAS DESC) AS TD_ATAS
+                FROM SR01_MED_ASSESMEN_AWAL M
+                WHERE M.LOKASI_ID = '001'
+                    AND M.AKTIF = '1'
+                    AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
+                    AND M.CREATED_DATE IS NOT NULL
+                    AND REGEXP_LIKE(TRIM(M.TD_ATAS), '^[0-9]+([.][0-9]+)?$')
+                    AND REGEXP_LIKE(TRIM(M.TD_ATAS), '[1-9]')
+                GROUP BY M.LOKASI_ID, M.PASIEN_ID, M.EPISODE_ID
+            ) B
                 ON B.LOKASI_ID = A.LOKASI_ID
                 AND B.PASIEN_ID = A.PASIEN_ID
                 AND B.EPISODE_ID = A.EPISODE_ID
-                AND B.ROWID = (
-                    SELECT M.ROWID
-                    FROM SR01_MED_ASSESMEN_AWAL M
-                    WHERE M.LOKASI_ID = A.LOKASI_ID
-                        AND M.PASIEN_ID = A.PASIEN_ID
-                        AND M.EPISODE_ID = A.EPISODE_ID
-                        AND M.AKTIF = '1'
-                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
-                        AND M.CREATED_DATE IS NOT NULL
-                        AND REGEXP_LIKE(TRIM(M.TD_ATAS), '^[0-9]+([.][0-9]+)?$')
-                        AND REGEXP_LIKE(TRIM(M.TD_ATAS), '[1-9]')
-                    ORDER BY M.CREATED_DATE DESC, M.ROWID DESC
-                    FETCH FIRST 1 ROW ONLY
-                )
+
+            JOIN (
+                SELECT
+                    U.LOKASI_ID,
+                    'SIRS01_' || UPPER(U.USER_ID) AS CREATED_BY,
+                    MIN(U.IHS_ID) KEEP (DENSE_RANK FIRST ORDER BY U.USER_ID, U.IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA U
+                WHERE U.AKTIF = '1'
+                    AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY U.LOKASI_ID, UPPER(U.USER_ID)
+            ) C
+                ON C.LOKASI_ID = A.LOKASI_ID
+                AND C.CREATED_BY = UPPER(B.CREATED_BY)
 
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
@@ -201,7 +219,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 30 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -218,36 +236,42 @@ class ObservationModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.TD_BAWAH,
                 TO_CHAR(B.CREATED_DATE - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS EFFECTIVE_DATETIME,
-                (
-                    SELECT C.IHS_ID
-                    FROM SR01_GEN_USER_DATA C
-                    WHERE C.LOKASI_ID = A.LOKASI_ID
-                        AND C.AKTIF = '1'
-                        AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
-                        AND C.IHS_ID NOT IN ('NOT FOUND', 'X')
-                    ORDER BY C.USER_ID, C.IHS_ID
-                    FETCH FIRST 1 ROW ONLY
-                ) AS PRACTITIONER_ID
+                C.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            JOIN SR01_MED_ASSESMEN_AWAL B
+            JOIN (
+                SELECT
+                    M.LOKASI_ID,
+                    M.PASIEN_ID,
+                    M.EPISODE_ID,
+                    MAX(M.CREATED_DATE) AS CREATED_DATE,
+                    MIN(M.CREATED_BY) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.TD_BAWAH DESC) AS CREATED_BY,
+                    MIN(M.TD_BAWAH) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.TD_BAWAH DESC) AS TD_BAWAH
+                FROM SR01_MED_ASSESMEN_AWAL M
+                WHERE M.LOKASI_ID = '001'
+                    AND M.AKTIF = '1'
+                    AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
+                    AND M.CREATED_DATE IS NOT NULL
+                    AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '^[0-9]+([.][0-9]+)?$')
+                    AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '[1-9]')
+                GROUP BY M.LOKASI_ID, M.PASIEN_ID, M.EPISODE_ID
+            ) B
                 ON B.LOKASI_ID = A.LOKASI_ID
                 AND B.PASIEN_ID = A.PASIEN_ID
                 AND B.EPISODE_ID = A.EPISODE_ID
-                AND B.ROWID = (
-                    SELECT M.ROWID
-                    FROM SR01_MED_ASSESMEN_AWAL M
-                    WHERE M.LOKASI_ID = A.LOKASI_ID
-                        AND M.PASIEN_ID = A.PASIEN_ID
-                        AND M.EPISODE_ID = A.EPISODE_ID
-                        AND M.AKTIF = '1'
-                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
-                        AND M.CREATED_DATE IS NOT NULL
-                        AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '^[0-9]+([.][0-9]+)?$')
-                        AND REGEXP_LIKE(TRIM(M.TD_BAWAH), '[1-9]')
-                    ORDER BY M.CREATED_DATE DESC, M.ROWID DESC
-                    FETCH FIRST 1 ROW ONLY
-                )
+
+            JOIN (
+                SELECT
+                    U.LOKASI_ID,
+                    'SIRS01_' || UPPER(U.USER_ID) AS CREATED_BY,
+                    MIN(U.IHS_ID) KEEP (DENSE_RANK FIRST ORDER BY U.USER_ID, U.IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA U
+                WHERE U.AKTIF = '1'
+                    AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY U.LOKASI_ID, UPPER(U.USER_ID)
+            ) C
+                ON C.LOKASI_ID = A.LOKASI_ID
+                AND C.CREATED_BY = UPPER(B.CREATED_BY)
 
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
@@ -269,7 +293,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 30 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
@@ -286,36 +310,42 @@ class ObservationModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.SUHU,
                 TO_CHAR(B.CREATED_DATE - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS EFFECTIVE_DATETIME,
-                (
-                    SELECT C.IHS_ID
-                    FROM SR01_GEN_USER_DATA C
-                    WHERE C.LOKASI_ID = A.LOKASI_ID
-                        AND C.AKTIF = '1'
-                        AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
-                        AND C.IHS_ID NOT IN ('NOT FOUND', 'X')
-                    ORDER BY C.USER_ID, C.IHS_ID
-                    FETCH FIRST 1 ROW ONLY
-                ) AS PRACTITIONER_ID
+                C.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A
 
-            JOIN SR01_MED_ASSESMEN_AWAL B
+            JOIN (
+                SELECT
+                    M.LOKASI_ID,
+                    M.PASIEN_ID,
+                    M.EPISODE_ID,
+                    MAX(M.CREATED_DATE) AS CREATED_DATE,
+                    MIN(M.CREATED_BY) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.SUHU DESC) AS CREATED_BY,
+                    MIN(M.SUHU) KEEP (DENSE_RANK FIRST ORDER BY M.CREATED_DATE DESC, M.CREATED_BY ASC NULLS LAST, M.SUHU DESC) AS SUHU
+                FROM SR01_MED_ASSESMEN_AWAL M
+                WHERE M.LOKASI_ID = '001'
+                    AND M.AKTIF = '1'
+                    AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
+                    AND M.CREATED_DATE IS NOT NULL
+                    AND REGEXP_LIKE(TRIM(M.SUHU), '^[0-9]+([.][0-9]+)?$')
+                    AND REGEXP_LIKE(TRIM(M.SUHU), '[1-9]')
+                GROUP BY M.LOKASI_ID, M.PASIEN_ID, M.EPISODE_ID
+            ) B
                 ON B.LOKASI_ID = A.LOKASI_ID
                 AND B.PASIEN_ID = A.PASIEN_ID
                 AND B.EPISODE_ID = A.EPISODE_ID
-                AND B.ROWID = (
-                    SELECT M.ROWID
-                    FROM SR01_MED_ASSESMEN_AWAL M
-                    WHERE M.LOKASI_ID = A.LOKASI_ID
-                        AND M.PASIEN_ID = A.PASIEN_ID
-                        AND M.EPISODE_ID = A.EPISODE_ID
-                        AND M.AKTIF = '1'
-                        AND (M.CREATED_BY IS NULL OR UPPER(TRIM(M.CREATED_BY)) <> 'SIMRS_MANAGER')
-                        AND M.CREATED_DATE IS NOT NULL
-                        AND REGEXP_LIKE(TRIM(M.SUHU), '^[0-9]+([.][0-9]+)?$')
-                        AND REGEXP_LIKE(TRIM(M.SUHU), '[1-9]')
-                    ORDER BY M.CREATED_DATE DESC, M.ROWID DESC
-                    FETCH FIRST 1 ROW ONLY
-                )
+
+            JOIN (
+                SELECT
+                    U.LOKASI_ID,
+                    'SIRS01_' || UPPER(U.USER_ID) AS CREATED_BY,
+                    MIN(U.IHS_ID) KEEP (DENSE_RANK FIRST ORDER BY U.USER_ID, U.IHS_ID) AS IHS_ID
+                FROM SR01_GEN_USER_DATA U
+                WHERE U.AKTIF = '1'
+                    AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+                GROUP BY U.LOKASI_ID, UPPER(U.USER_ID)
+            ) C
+                ON C.LOKASI_ID = A.LOKASI_ID
+                AND C.CREATED_BY = UPPER(B.CREATED_BY)
 
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
@@ -336,7 +366,7 @@ class ObservationModel extends Model
                         AND L.STATUS = 'Success'
                 )
             ORDER BY A.CREATED_DATE DESC, A.EPISODE_ID ASC, A.RESOURCE_ID ASC
-            FETCH FIRST 30 ROWS ONLY
+            FETCH FIRST 10 ROWS ONLY
         SQL;
 
         return $this->db->query($query, [$environment])->getResult();
