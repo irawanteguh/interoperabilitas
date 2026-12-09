@@ -32,7 +32,7 @@ class PostMedicationDispense extends BaseController
     public function OrderNonaRacikan(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-        $resultmodels = $this->medicationDispenseModel->ordernonracikan($this->environment);
+        $resultmodels = $this->medicationDispenseModel->dispensenonracikan($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -46,12 +46,19 @@ class PostMedicationDispense extends BaseController
         foreach ($resultmodels as $listdata) {
             $result = [];
             $body = [];
-            $identifier = $listdata->TRANS_VALID_ID . '-' . $listdata->OBAT_ID;
+            $identifier = $listdata->TRANS_VALID_ID . '-' . $listdata->OBAT_ID . '-' . (string) ($listdata->ITEM_SEQUENCE ?? '');
 
             $result['episode_id']      = $listdata->EPISODE_ID;
             $result['resource_type']   = 'MedicationDispense';
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
+
+            if (filter_var($listdata->ITEM_SEQUENCE ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                $result['status'] = 'Invalid Data';
+                $result['message'] = 'Sequence obat farmasi harus berupa bilangan bulat positif.';
+                $batchResults[] = $result;
+                continue;
+            }
 
             if (! is_string($listdata->MEDICATION_ID) || ! preg_match('~^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$~D', $listdata->MEDICATION_ID) || ! is_string($listdata->MEDICATION_REQUEST_ID) || ! preg_match('~^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$~D', $listdata->MEDICATION_REQUEST_ID) || ! is_numeric($listdata->QUANTITY) || (float) $listdata->QUANTITY <= 0) {
                 $result['status'] = 'Invalid Data';
@@ -130,16 +137,7 @@ class PostMedicationDispense extends BaseController
                     'value' => $identifier,
                 ],
             ];
-            $body['status'] = 'in-progress';
-            $body['category'] = [
-                'coding' => [
-                    [
-                        'system' => 'http://terminology.hl7.org/fhir/CodeSystem/medicationdispense-category',
-                        'code' => 'outpatient',
-                        'display' => 'Outpatient',
-                    ],
-                ],
-            ];
+            $body['status'] = 'completed';
             $body['medicationReference'] = [
                 'reference' => $medicationReference,
             ];

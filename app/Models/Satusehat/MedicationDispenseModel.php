@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class MedicationDispenseModel extends Model
 {
-    public function ordernonracikan(string $environment): array
+    public function dispensenonracikan(string $environment): array
     {
         $query = <<<'SQL'
             SELECT
@@ -17,6 +17,7 @@ class MedicationDispenseModel extends Model
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 H.TRANS_VALID_ID,
                 I.OBAT_ID,
+                I.URUT AS ITEM_SEQUENCE,
                 M.RESOURCE_ID AS MEDICATION_ID,
                 R.RESOURCE_ID AS MEDICATION_REQUEST_ID,
                 P.KFA_ID,
@@ -40,7 +41,11 @@ class MedicationDispenseModel extends Model
                 ON R.LOKASI_ID = H.LOKASI_ID
                 AND R.PASIEN_ID = H.PASIEN_ID
                 AND R.EPISODE_ID = H.EPISODE_ID
-                AND R.IDENTIFIER = H.EPISODE_ID || '-' || H.TRANS_CO || '-' || I.OBAT_ID
+                AND R.IDENTIFIER IN (
+                    H.EPISODE_ID || '-' || H.TRANS_CO || '-' || I.OBAT_ID,
+                    H.EPISODE_ID || '-' || H.TRANS_CO || '-' || I.OBAT_ID || '-' || TO_CHAR(I.URUT),
+                    H.TRANS_CO || '-' || TO_CHAR(I.URUT)
+                )
                 AND R.AKTIF = '1'
                 AND R.STATUS = 'Success'
                 AND R.JENIS = '1'
@@ -53,7 +58,7 @@ class MedicationDispenseModel extends Model
                 AND M.PASIEN_ID = R.PASIEN_ID
                 AND M.EPISODE_ID = R.EPISODE_ID
                 AND M.ENCOUNTER_ID = R.ENCOUNTER_ID
-                AND M.IDENTIFIER = R.IDENTIFIER
+                AND M.IDENTIFIER = H.EPISODE_ID || '-' || H.TRANS_CO || '-' || I.OBAT_ID
                 AND M.AKTIF = '1'
                 AND M.STATUS = 'Success'
                 AND M.JENIS = R.JENIS
@@ -100,7 +105,7 @@ class MedicationDispenseModel extends Model
                     WHERE L.LOKASI_ID = H.LOKASI_ID
                         AND L.PASIEN_ID = H.PASIEN_ID
                         AND L.EPISODE_ID = H.EPISODE_ID
-                        AND L.IDENTIFIER = H.TRANS_VALID_ID || '-' || I.OBAT_ID
+                        AND L.IDENTIFIER IN (H.TRANS_VALID_ID || '-' || I.OBAT_ID, H.TRANS_VALID_ID || '-' || I.OBAT_ID || '-' || TO_CHAR(I.URUT))
                         AND L.AKTIF = '1'
                         AND L.JENIS = R.JENIS
                         AND L.ENVIRONMENT = R.ENVIRONMENT
@@ -108,9 +113,9 @@ class MedicationDispenseModel extends Model
                 )
 
             GROUP BY H.LOKASI_ID, H.PASIEN_ID, H.EPISODE_ID, R.DOKTER_ID, A.RESOURCE_ID,
-                H.TRANS_VALID_ID, I.OBAT_ID, M.RESOURCE_ID, R.RESOURCE_ID, P.KFA_ID
+                H.TRANS_VALID_ID, I.OBAT_ID, I.URUT, M.RESOURCE_ID, R.RESOURCE_ID, P.KFA_ID
             HAVING SUM(I.QTY) > 0
-            ORDER BY MAX(H.CREATED_DATE) DESC NULLS LAST, H.TRANS_VALID_ID ASC, I.OBAT_ID ASC
+            ORDER BY MAX(H.CREATED_DATE) DESC NULLS LAST, H.TRANS_VALID_ID ASC, I.OBAT_ID ASC, I.URUT ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
 

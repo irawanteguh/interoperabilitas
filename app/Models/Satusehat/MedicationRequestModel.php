@@ -14,6 +14,7 @@ class MedicationRequestModel extends Model
                 A.PASIEN_ID,
                 A.EPISODE_ID,
                 RX.TRANS_CO,
+                RX.URUT AS ITEM_SEQUENCE,
                 RX.OBAT_ID,
                 RX.CATATAN,
                 U.DOKTER_ID,
@@ -110,7 +111,7 @@ class MedicationRequestModel extends Model
                     WHERE L.LOKASI_ID = M.LOKASI_ID
                         AND L.PASIEN_ID = A.PASIEN_ID
                         AND L.EPISODE_ID = A.EPISODE_ID
-                        AND L.IDENTIFIER = M.IDENTIFIER
+                        AND L.IDENTIFIER IN (M.IDENTIFIER, M.IDENTIFIER || '-' || TO_CHAR(RX.URUT), RX.TRANS_CO || '-' || TO_CHAR(RX.URUT))
                         AND L.AKTIF = '1'
                         AND L.STATUS = 'Success'
                         AND L.JENIS = '1'

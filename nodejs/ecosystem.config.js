@@ -107,5 +107,26 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-medication-order-nonracikan',
+            cwd: __dirname,
+            script: './medication_order_nonracikan.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-medicationrequest-order-nonracikan',
+            cwd: __dirname,
+            script: './medicationrequest_order_nonracikan.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-medicationdispense-order-nonracikan',
+            cwd: __dirname,
+            script: './medicationdispense_order_nonracikan.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };

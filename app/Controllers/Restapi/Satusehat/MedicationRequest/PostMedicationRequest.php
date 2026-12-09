@@ -50,12 +50,19 @@ class PostMedicationRequest extends BaseController
             $result = [];
             $body = [];
             $data = [];
-            $identifier = (string) $listdata->IDENTIFIER;
+            $identifier = $listdata->EPISODE_ID . '-' . $listdata->TRANS_CO . '-' . $listdata->OBAT_ID . '-' . (string) ($listdata->ITEM_SEQUENCE ?? '');
 
             $result['episode_id']      = $listdata->EPISODE_ID;
             $result['resource_type']   = 'MedicationRequest';
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
+
+            if (filter_var($listdata->ITEM_SEQUENCE ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                $result['status'] = 'Invalid Data';
+                $result['message'] = 'Sequence obat pada transaksi resep harus berupa bilangan bulat positif.';
+                $batchResults[] = $result;
+                continue;
+            }
 
             if ($this->isDevelopment) {
                 $data['requester']['id'] = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
@@ -108,17 +115,17 @@ class PostMedicationRequest extends BaseController
             ];
             $body['status'] = 'active';
             $body['intent'] = 'order';
-            $body['category'] = [
-                [
-                    'coding' => [
-                        [
-                            'system' => 'http://terminology.hl7.org/CodeSystem/medicationrequest-category',
-                            'code' => 'outpatient',
-                            'display' => 'Outpatient',
-                        ],
-                    ],
-                ],
-            ];
+            // $body['category'] = [
+            //     [
+            //         'coding' => [
+            //             [
+            //                 'system' => 'http://terminology.hl7.org/CodeSystem/medicationrequest-category',
+            //                 'code' => 'outpatient',
+            //                 'display' => 'Outpatient',
+            //             ],
+            //         ],
+            //     ],
+            // ];
             $body['medicationReference'] = [
                 'reference' => 'Medication/' . $listdata->MEDICATION_ID,
             ];
