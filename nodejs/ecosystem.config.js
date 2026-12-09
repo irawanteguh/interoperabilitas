@@ -86,5 +86,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-procedure-rad',
+            cwd: __dirname,
+            script: './procedure_rad.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
