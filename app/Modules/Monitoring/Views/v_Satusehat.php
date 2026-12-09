@@ -48,4 +48,5 @@
         <?php endforeach; ?>
     </div>
 </main>
+<script defer src="<?= esc($assetUrl('assets/plugins/amcharts_5.21.2/xy.js'), 'attr') ?>"></script>
 <script defer src="<?= esc($assetUrl('assets/js/monitoring/dashboard.js'), 'attr') ?>"></script>

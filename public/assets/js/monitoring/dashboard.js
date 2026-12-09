@@ -22,8 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const number = new Intl.NumberFormat('id-ID');
-    const time = new Intl.DateTimeFormat('id-ID', { timeStyle: 'medium', timeZone: 'Asia/Jakarta' });
-    const axisTime = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' });
+    const sampleTime = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' });
     const interval = 60 * 1000;
     const historyWindow = 60 * 60 * 1000;
     const visible = new Set();
@@ -38,21 +37,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const warningColor = theme.getPropertyValue('--monitor-warning-text').trim();
     const seriesByResource = {
         Encounter: [
-            { name: 'IGD', jenis: '2', color: warningColor },
-            { name: 'Rawat Jalan', jenis: '1', color: chartColor },
-            { name: 'Rawat Inap', jenis: '3', color: textColor },
+            { name: 'IGD', jenis: '2', color: warningColor, axis: 'IGD' },
+            { name: 'Rawat Jalan', jenis: '1', color: chartColor, axis: 'RJ' },
+            { name: 'Rawat Inap', jenis: '3', color: textColor, axis: 'RI' },
         ],
         PatientMapping: [
             { name: 'Terpetakan', jenis: 'mapped', color: chartColor },
-            { name: 'Belum terpetakan', jenis: 'unmapped', color: warningColor },
         ],
     };
+    const { am5, am5xy, am5themes_Animated } = window;
+    const gridColor = theme.getPropertyValue('--monitor-accent').trim();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     for (const element of dashboard.querySelectorAll('[data-resource]')) {
         const status = element.querySelector('[data-status]');
-        if (typeof window.ApexCharts !== 'function') {
-            status.textContent = 'Aset ApexCharts belum dapat dimuat.';
+        if (!am5 || !am5xy || !am5themes_Animated) {
+            status.textContent = 'Aset amCharts belum dapat dimuat.';
             status.dataset.severity = 'error';
             status.hidden = false;
             continue;
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = new URL(window.location.href);
         url.search = new URLSearchParams({ resource: element.dataset.resource, format: 'json' }).toString();
         url.hash = '';
-        panels.set(element, {
+        const panel = {
             url,
             status,
             resource: element.dataset.resource,
@@ -70,44 +70,13 @@ document.addEventListener('DOMContentLoaded', () => {
             totalValue: element.querySelector('[data-total-value]'),
             container: element.querySelector('[data-chart]'),
             chart: null,
-            samples: [],
+            hasSamples: false,
             loading: false,
-        });
+        };
+        panels.set(element, panel);
     }
 
-    async function render(panel, rows, timestamp) {
-        const active = rows.reduce((sum, row) => sum + Number(row.TOTAL_AKTIF), 0);
-        const values = panel.series.map(({ jenis }) => {
-            if (jenis === undefined) {
-                return active;
-            }
-            return rows.reduce((sum, row) => String(row.JENIS) === jenis ? sum + Number(row.TOTAL_AKTIF) : sum, 0);
-        });
-        const displayedTotal = panel.resource === 'PatientMapping'
-            ? rows.reduce((sum, row) => row.JENIS === 'mapped' ? sum + Number(row.TOTAL_AKTIF) : sum, 0)
-            : active;
-        panel.totalValue.classList.toggle('d-none', displayedTotal === 0);
-        panel.totalValue.textContent = displayedTotal > 0 ? number.format(displayedTotal) : '';
-
-        const start = timestamp - historyWindow;
-        const samples = panel.samples.filter(sample => sample.timestamp >= start);
-        samples.push({ timestamp, values });
-
-        const series = panel.series.map(({ name }, index) => ({
-            name,
-            data: samples.map(sample => [sample.timestamp, sample.values[index]]),
-        }));
-        const markers = {
-            size: 0,
-            discrete: panel.series.map(({ color }, index) => ({
-                seriesIndex: index,
-                dataPointIndex: samples.length - 1,
-                fillColor: color,
-                strokeColor: '#ffffff',
-                size: 5,
-            })),
-        };
-        const counts = samples.flatMap(sample => sample.values);
+    function countAxis(counts) {
         const lowest = Math.min(...counts);
         const highest = Math.max(...counts);
         const padding = Math.max(1, Math.ceil((highest - lowest) * 0.15));
@@ -116,51 +85,133 @@ document.addEventListener('DOMContentLoaded', () => {
         const step = Math.max(1, Math.ceil((upperBound - lowerBound) / 5));
         const min = Math.floor(lowerBound / step) * step;
         const max = Math.ceil(upperBound / step) * step;
-        const yaxis = {
-            min,
-            max,
-            tickAmount: (max - min) / step,
-            decimalsInFloat: 0,
-            labels: { formatter: value => number.format(value) },
-        };
-        const xaxis = {
-            type: 'datetime',
-            min: start,
-            max: timestamp,
-            labels: { formatter: (value, epoch) => axisTime.format(Number(epoch ?? value)) },
-        };
-        if (panel.chart !== null) {
-            await panel.chart.updateOptions({ xaxis, yaxis, markers, series });
-            panel.samples = samples;
-            return;
+        return { min, max };
+    }
+
+    function createChart(panel) {
+        const root = am5.Root.new(panel.container);
+        root.timezone = am5.Timezone.new('Asia/Jakarta');
+        root.locale = { ...root.locale, _decimalSeparator: ',', _thousandSeparator: '.' };
+        root.numberFormatter.set('numberFormat', '#,###');
+        if (!reducedMotion.matches) {
+            root.setThemes([am5themes_Animated.new(root)]);
         }
 
-        const chart = new window.ApexCharts(panel.container, {
-            chart: {
-                type: 'line',
-                height: 250,
-                foreColor: textColor,
-                toolbar: { show: false },
-                zoom: { enabled: false },
-                animations: { dynamicAnimation: { enabled: true, speed: 650 } },
-            },
-            colors: panel.series.map(({ color }) => color),
-            dataLabels: { enabled: false },
-            stroke: { curve: 'straight', width: 3, dashArray: 0 },
-            markers,
-            xaxis,
-            yaxis,
-            tooltip: {
-                shared: true,
-                intersect: false,
-                x: { formatter: value => time.format(Number(value)) + ' WIB' },
-                y: { formatter: value => value == null ? 'Tidak tersedia' : number.format(value) },
-            },
-            series,
+        const chart = root.container.children.push(am5xy.XYChart.new(root, {
+            panX: true,
+            wheelX: 'panX',
+            wheelY: 'none',
+            pinchZoomX: false,
+            paddingLeft: 12,
+            paddingRight: 12,
+        }));
+
+        const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 65 });
+        xRenderer.labels.template.setAll({ fill: am5.color(textColor), fontSize: 11 });
+        xRenderer.grid.template.set('visible', false);
+        const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
+            baseInterval: { timeUnit: 'second', count: 1 },
+            strictMinMax: true,
+            markUnitChange: false,
+            dateFormats: { second: 'HH:mm', minute: 'HH:mm', hour: 'HH:mm', day: 'HH:mm' },
+            tooltipDateFormat: 'HH:mm',
+            renderer: xRenderer,
+            tooltip: am5.Tooltip.new(root, {}),
+        }));
+
+        const series = panel.series.map(({ name, color, axis }, index) => {
+            const fill = am5.color(color);
+            const yRenderer = am5xy.AxisRendererY.new(root, { opposite: Boolean(axis && axis !== 'RJ'), minGridDistance: 28 });
+            yRenderer.labels.template.setAll({ fill: axis ? fill : am5.color(textColor), fontSize: 11 });
+            yRenderer.grid.template.setAll({ stroke: am5.color(gridColor), strokeOpacity: 1, visible: index === 0 });
+            const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+                strictMinMax: true,
+                maxPrecision: 0,
+                renderer: yRenderer,
+            }));
+            const line = chart.series.push(am5xy.SmoothedXLineSeries.new(root, {
+                name,
+                xAxis,
+                yAxis,
+                valueXField: 'date',
+                valueYField: 'value',
+                stroke: fill,
+                fill,
+                snapTooltip: true,
+                tooltip: am5.Tooltip.new(root, { labelText: '{name}: {valueY.formatNumber("#,###")}' }),
+            }));
+            line.strokes.template.set('strokeWidth', 2);
+            line.bullets.push(() => am5.Bullet.new(root, {
+                sprite: am5.Circle.new(root, {
+                    radius: 4,
+                    fill,
+                    stroke: root.interfaceColors.get('background'),
+                    strokeWidth: 1,
+                }),
+            }));
+            return line;
         });
-        await chart.render();
-        panel.chart = chart;
-        panel.samples = samples;
+
+        const cursor = chart.set('cursor', am5xy.XYCursor.new(root, {
+            behavior: 'none',
+            xAxis,
+            snapToSeries: series,
+            snapToSeriesBy: 'x',
+        }));
+        cursor.lineY.set('visible', false);
+
+        if (series.length > 1) {
+            const legend = chart.bottomAxesContainer.children.push(am5.Legend.new(root, {
+                x: am5.p50,
+                centerX: am5.p50,
+                useDefaultMarker: true,
+            }));
+            legend.labels.template.setAll({ fill: am5.color(textColor), fontSize: 11 });
+            legend.data.setAll(series);
+        }
+
+        if (!reducedMotion.matches) {
+            chart.appear(1000, 100);
+        }
+        return { xAxis, series };
+    }
+
+    function render(panel, rows, timestamp) {
+        const active = rows.reduce((sum, row) => sum + Number(row.TOTAL_AKTIF), 0);
+        const values = panel.series.map(({ jenis }) => {
+            if (jenis === undefined) {
+                return active;
+            }
+            return rows.reduce((sum, row) => String(row.JENIS) === jenis ? sum + Number(row.TOTAL_AKTIF) : sum, 0);
+        });
+        const displayedTotal = panel.resource === 'PatientMapping' ? values[0] : active;
+        panel.totalValue.classList.toggle('d-none', displayedTotal === 0);
+        panel.totalValue.textContent = displayedTotal > 0 ? number.format(displayedTotal) : '';
+
+        panel.chart ??= createChart(panel);
+        const { xAxis, series } = panel.chart;
+        const start = timestamp - historyWindow;
+        for (const [index, line] of series.entries()) {
+            while (line.data.length > 0 && line.data.getIndex(0).date < start) {
+                line.data.removeIndex(0);
+            }
+
+            const previous = line.data.values[line.data.length - 1];
+            const value = values[index];
+            line.data.push({ date: timestamp, value });
+            line.get('yAxis').setAll(countAxis(line.data.values.map(sample => sample.value)));
+            if (previous && !reducedMotion.matches) {
+                const latest = line.dataItems[line.dataItems.length - 1];
+                latest.set('valueYWorking', previous.value);
+                latest.animate({ key: 'valueYWorking', to: value, duration: 600, easing: am5.ease.linear });
+            }
+        }
+
+        const firstTimestamp = series[0].data.getIndex(0).date;
+        const sampleSpan = timestamp - firstTimestamp;
+        const edgePadding = sampleSpan === 0 ? interval / 2 : Math.max(1000, Math.ceil(sampleSpan * 0.05));
+        xAxis.setAll({ min: firstTimestamp - edgePadding, max: timestamp + edgePadding });
+        panel.hasSamples = true;
     }
 
     async function refresh(panel) {
@@ -183,9 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const { rows } = await response.json();
             const timestamp = Date.now();
-            await render(panel, rows, timestamp);
+            render(panel, rows, timestamp);
             panel.live.classList.remove('d-none');
-            panel.live.title = 'Sampel diterima pukul ' + time.format(timestamp) + ' WIB';
+            panel.live.title = 'Sampel diterima pukul ' + sampleTime.format(timestamp);
             if (!reducedMotion.matches) {
                 panel.live.animate([{ opacity: 0.35, transform: 'scale(1.75)' }, { opacity: 1, transform: 'scale(1)' }], 450);
             }
@@ -193,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
             panel.status.hidden = true;
         } catch {
             panel.live.classList.add('d-none');
-            const hasSamples = panel.samples.length > 0;
+            const hasSamples = panel.hasSamples;
             panel.status.dataset.severity = hasSamples ? 'warning' : 'error';
             panel.status.textContent = hasSamples
                 ? 'Pembaruan gagal. Menampilkan rekap terakhir.'

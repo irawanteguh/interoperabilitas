@@ -54,9 +54,10 @@ class ModelSatusehat
             SELECT JENIS, COUNT(*) AS TOTAL_AKTIF
             FROM (
                 SELECT CASE
-                    WHEN SATUSEHAT_ID IS NULL OR SATUSEHAT_ID IN ('X', 'NOT FOUND')
-                        THEN 'unmapped'
-                    ELSE 'mapped'
+                    WHEN SATUSEHAT_ID IS NOT NULL
+                        AND SATUSEHAT_ID NOT IN ('X', 'NOT FOUND')
+                        THEN 'mapped'
+                    ELSE 'unmapped'
                 END AS JENIS
                 FROM SR01_GEN_PASIEN_MS
                 WHERE LOKASI_ID = ?

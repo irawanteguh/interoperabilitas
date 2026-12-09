@@ -120,11 +120,8 @@
 }
 
 .satusehat-chart {
-    min-height: 250px;
-}
-
-.satusehat-chart .apexcharts-gridline {
-    stroke: var(--monitor-border);
+    height: 350px;
+    width: 100%;
 }
 
 .satusehat-status {
