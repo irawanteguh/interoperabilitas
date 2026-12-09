@@ -76,6 +76,8 @@ Bagian ini berlaku untuk integrasi REST API SATUSEHAT dan runner di `nodejs/`.
 
 - Untuk query batch resource lanjutan yang mensyaratkan Encounter sudah tercatat, gunakan `FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A` sebagai sumber utama kandidat kunjungan. Hubungkan tabel sumber layanan dengan `JOIN` dan ambil ID Encounter dari `A.RESOURCE_ID`. Terapkan filter environment dan status Encounter yang berlaku, pertahankan satu baris per item layanan, lalu terapkan pengurutan dan batas batch. Untuk pembuatan Encounter pertama dan resource yang tidak bergantung pada Encounter, gunakan tabel sumber sesuai alur layanannya.
 
+- Dalam query batch resource lanjutan yang menggunakan `SR01_SATUSEHAT_TRANS_ENCOUNTER A`, selalu gunakan `A.PASIEN_ID` dan `A.EPISODE_ID` sebagai sumber ID pasien dan episode pada hasil query serta pencocokan worklist dan log. Cocokkan kolom pasien dan episode dari tabel layanan dengan kedua kolom tersebut pada kondisi `JOIN`.
+
 - Jangan gunakan pola `ROW_NUMBER() AS ITEM_RANK` dengan filter `WHERE ITEM_RANK = 1`. Jika satu item memiliki beberapa baris sumber, pilih baris yang sesuai di SQL dengan urutan yang deterministik sebelum menerapkan batas batch.
 - Jangan gunakan `ROWID` atau subquery skalar berkorelasi yang membandingkan `ROWID` untuk memilih satu baris sumber pada query batch. Saring baris sumber yang valid, pilih satu hasil per kunci item secara deterministik di SQL, lalu hubungkan hasilnya dengan `JOIN`. Utamakan tanggal terbaru dan gunakan kunci atau kolom data yang stabil sebagai pembeda saat tanggal sama. Kolom yang dipakai bersama harus berasal dari baris sumber yang sama.
 

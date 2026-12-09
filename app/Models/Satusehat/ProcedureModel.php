@@ -10,8 +10,12 @@ class ProcedureModel extends Model
     {
         $query = <<<'SQL'
             SELECT
-                B.PASIEN_ID,
-                B.EPISODE_ID,
+                -- Encounter
+                A.RESOURCE_ID AS ENCOUNTER_ID,
+                A.DOKTER_ID,
+                A.PASIEN_ID,
+                A.EPISODE_ID,
+
                 B.TRANS_CO,
                 B.TEST_ID,
                 B.CATATAN,
@@ -30,11 +34,6 @@ class ProcedureModel extends Model
                     B.CREATED_DATE - INTERVAL '7' HOUR,
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS TGLORDER,
-
-                -- Encounter
-                A.RESOURCE_ID AS ENCOUNTER_ID,
-                A.POLI_ID,
-                A.DOKTER_ID,
 
                 -- ICD IX
                 M.ICD_IX_ID AS ICDIXID,
@@ -62,7 +61,7 @@ class ProcedureModel extends Model
             JOIN SR01_WORKLIST_RAD_DT W
                 ON W.LOKASI_ID = '001'
                 AND W.AKTIF = '1'
-                AND W.EPISODE_ID = B.EPISODE_ID
+                AND W.EPISODE_ID = A.EPISODE_ID
                 AND W.TRANS_CO = B.TRANS_CO
                 AND W.TEST_ID = B.TEST_ID
 
@@ -88,8 +87,8 @@ class ProcedureModel extends Model
                 WHERE WR.LOKASI_ID = '001'
                 AND WR.AKTIF = '1'
                 AND WR.STATUS = '1'
-                AND WR.PASIEN_ID = B.PASIEN_ID
-                AND WR.EPISODE_ID = B.EPISODE_ID
+                AND WR.PASIEN_ID = A.PASIEN_ID
+                AND WR.EPISODE_ID = A.EPISODE_ID
                 AND WR.TRANS_CO = B.TRANS_CO
             )
 
@@ -97,8 +96,8 @@ class ProcedureModel extends Model
                 SELECT 1
                 FROM SR01_SATUSEHAT_TRANS_SERVICEREQUEST E
                 WHERE E.LOKASI_ID = '001'
-                AND E.PASIEN_ID = B.PASIEN_ID
-                AND E.EPISODE_ID = B.EPISODE_ID
+                AND E.PASIEN_ID = A.PASIEN_ID
+                AND E.EPISODE_ID = A.EPISODE_ID
                 AND E.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND E.AKTIF = '1'
                 AND E.JENIS = '1'
@@ -109,9 +108,8 @@ class ProcedureModel extends Model
                 SELECT 1
                 FROM SR01_SATUSEHAT_TRANS_PROCEDURE E
                 WHERE E.LOKASI_ID = '001'
-                AND E.PASIEN_ID = B.PASIEN_ID
-                AND E.EPISODE_ID = B.EPISODE_ID
-                AND E.LAYAN_ID = B.TEST_ID
+                AND E.PASIEN_ID = A.PASIEN_ID
+                AND E.EPISODE_ID = A.EPISODE_ID
                 AND E.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND E.AKTIF = '1'
                 AND E.JENIS = '1'

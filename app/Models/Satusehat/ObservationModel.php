@@ -447,7 +447,6 @@ class ObservationModel extends Model
                 AND PR.PASIEN_ID = S.PASIEN_ID
                 AND PR.EPISODE_ID = S.EPISODE_ID
                 AND PR.ENCOUNTER_ID = S.ENCOUNTER_ID
-                AND PR.LAYAN_ID = B.TEST_ID
                 AND PR.IDENTIFIER = S.IDENTIFIER
                 AND PR.AKTIF = '1'
                 AND PR.JENIS = S.JENIS
