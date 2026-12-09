@@ -128,5 +128,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-allergyintolerance-udang',
+            cwd: __dirname,
+            script: './allergyintolerance_udang.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
