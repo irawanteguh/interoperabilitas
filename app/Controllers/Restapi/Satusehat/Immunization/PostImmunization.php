@@ -98,28 +98,55 @@ class PostImmunization extends BaseController
                 ],
             ];
             $body['status'] = 'completed';
-            $body['vaccineCode'] = [
-                'coding' => [
-                    [
-                        'system' => 'http://sys-ids.kemkes.go.id/kfa',
-                        'code' => 'VG213',
-                        'display' => 'COVID-19',
-                    ],
-                ],
-                'text' => $brand,
-            ];
+
             if ($brand === 'SINOVAC') {
-                $body['vaccineCode']['coding'][] = [
-                    'system' => 'http://hl7.org/fhir/sid/cvx',
-                    'code' => '511',
-                    'display' => 'COVID-19 IV Non-US Vaccine (CoronaVac, Sinovac)',
+                $body['vaccineCode'] = [
+                    'coding' => [
+                        [
+                            'system' => 'http://sys-ids.kemkes.go.id/kfa',
+                            'code' => 'VG213',
+                            'display' => 'COVID-19',
+                        ],
+                        [
+                            'system' => 'http://hl7.org/fhir/sid/cvx',
+                            'code' => '511',
+                            'display' => 'COVID-19 IV Non-US Vaccine (CoronaVac, Sinovac)',
+                        ],
+                    ],
+                    'text' => $brand,
                 ];
             } elseif ($brand === 'ASTRAZENECA') {
-                $body['vaccineCode']['coding'][] = [
-                    'system' => 'http://hl7.org/fhir/sid/cvx',
-                    'code' => '210',
-                    'display' => 'COVID-19 vaccine, vector-nr, rS-ChAdOx1, PF, 0.5 mL',
+                $body['vaccineCode'] = [
+                    'coding' => [
+                        [
+                            'system' => 'http://sys-ids.kemkes.go.id/kfa',
+                            'code' => 'VG213',
+                            'display' => 'COVID-19',
+                        ],
+                        [
+                            'system' => 'http://hl7.org/fhir/sid/cvx',
+                            'code' => '210',
+                            'display' => 'COVID-19 vaccine, vector-nr, rS-ChAdOx1, PF, 0.5 mL',
+                        ],
+                    ],
+                    'text' => $brand,
                 ];
+            } elseif ($brand === 'PFIZER') {
+                $body['vaccineCode'] = [
+                    'coding' => [
+                        [
+                            'system' => 'http://sys-ids.kemkes.go.id/kfa',
+                            'code' => 'VG213',
+                            'display' => 'COVID-19',
+                        ],
+                    ],
+                    'text' => $brand,
+                ];
+            } else {
+                $result['status'] = 'Invalid Data';
+                $result['message'] = 'Merek vaksin tidak didukung.';
+                $batchResults[] = $result;
+                continue;
             }
 
             $body['patient'] = [

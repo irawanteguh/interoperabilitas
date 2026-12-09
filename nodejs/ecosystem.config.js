@@ -93,5 +93,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-immunization-rj',
+            cwd: __dirname,
+            script: './immunization_rj.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
