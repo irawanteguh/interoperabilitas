@@ -99,7 +99,6 @@ class ProcedureModel extends Model
                 WHERE E.LOKASI_ID = '001'
                 AND E.PASIEN_ID = B.PASIEN_ID
                 AND E.EPISODE_ID = B.EPISODE_ID
-                AND E.LAYAN_ID = B.TEST_ID
                 AND E.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND E.AKTIF = '1'
                 AND E.JENIS = '1'

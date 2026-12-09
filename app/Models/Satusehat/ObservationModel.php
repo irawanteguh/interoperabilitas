@@ -435,7 +435,6 @@ class ObservationModel extends Model
                 ON S.LOKASI_ID = A.LOKASI_ID
                 AND S.PASIEN_ID = B.PASIEN_ID
                 AND S.EPISODE_ID = B.EPISODE_ID
-                AND S.LAYAN_ID = B.TEST_ID
                 AND S.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND S.AKTIF = '1'
                 AND S.JENIS = '1'
@@ -448,7 +447,7 @@ class ObservationModel extends Model
                 AND PR.PASIEN_ID = S.PASIEN_ID
                 AND PR.EPISODE_ID = S.EPISODE_ID
                 AND PR.ENCOUNTER_ID = S.ENCOUNTER_ID
-                AND PR.LAYAN_ID = S.LAYAN_ID
+                AND PR.LAYAN_ID = B.TEST_ID
                 AND PR.IDENTIFIER = S.IDENTIFIER
                 AND PR.AKTIF = '1'
                 AND PR.JENIS = S.JENIS

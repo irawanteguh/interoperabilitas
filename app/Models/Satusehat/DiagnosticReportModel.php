@@ -69,7 +69,6 @@ class DiagnosticReportModel extends Model
                 ON S.LOKASI_ID = A.LOKASI_ID
                 AND S.PASIEN_ID = B.PASIEN_ID
                 AND S.EPISODE_ID = B.EPISODE_ID
-                AND S.LAYAN_ID = B.TEST_ID
                 AND S.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                 AND S.AKTIF = '1'
                 AND S.JENIS = '1'
@@ -82,7 +81,6 @@ class DiagnosticReportModel extends Model
                 AND O.PASIEN_ID = S.PASIEN_ID
                 AND O.EPISODE_ID = S.EPISODE_ID
                 AND O.ENCOUNTER_ID = S.ENCOUNTER_ID
-                AND O.LAYAN_ID = S.LAYAN_ID
                 AND O.IDENTIFIER = S.IDENTIFIER
                 AND O.JENIS = S.JENIS
                 AND O.ENVIRONMENT = S.ENVIRONMENT

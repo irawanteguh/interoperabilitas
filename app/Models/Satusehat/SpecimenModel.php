@@ -31,7 +31,14 @@ class SpecimenModel extends Model
             JOIN SR01_SATUSEHAT_MAPPING_LAB M
                 ON M.LOKASI_ID = S.LOKASI_ID
                 AND M.AKTIF = '1'
-                AND M.LAYAN_ID = S.LAYAN_ID
+                AND EXISTS (
+                    SELECT 1
+                    FROM WEB_CO_LAB_DT B
+                    WHERE B.PASIEN_ID = S.PASIEN_ID
+                        AND B.EPISODE_ID = S.EPISODE_ID
+                        AND B.TEST_ID = M.LAYAN_ID
+                        AND S.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
+                )
 
             JOIN SR01_SATUSEHAT_SNOMED_CT T
                 ON T.SNOMED_ID = M.TYPE_ID
