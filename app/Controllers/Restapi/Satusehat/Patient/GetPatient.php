@@ -115,10 +115,14 @@ class GetPatient extends BaseController
             }
 
             if (! $this->isDevelopment && in_array($result['status'], ['Found', 'Not Found'], true)) {
-            
-                $saved = $this->patientModel->updatedatapatient($patient->PASIEN_ID, [
+                $updates = [
                     'SATUSEHAT_ID' => $result['status'] === 'Not Found' ? 'NOT FOUND' : $id,
-                ]);
+                ];
+                if ($result['status'] === 'Found') {
+                    $updates['ACC_SATUSEHAT'] = 'Y';
+                }
+
+                $saved = $this->patientModel->updatedatapatient($patient->PASIEN_ID, $updates);
 
                 if (! $saved) {
                     $result['status'] = 'Update Failed';

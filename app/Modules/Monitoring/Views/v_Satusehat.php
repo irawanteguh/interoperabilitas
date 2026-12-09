@@ -8,12 +8,18 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div class="app-banner-heading">
                 <h1 class="mb-2">Monitoring SATUSEHAT</h1>
-                <p class="mb-0">Log aktif berstatus <strong>Success</strong> · <strong><?= esc($environment) ?></strong> · Pembaruan setiap 1 menit · 1 jam terakhir</p>
+                <p class="mb-0">Log resource aktif berstatus <strong>Success</strong> · <strong><?= esc($environment) ?></strong> · Pembaruan setiap 1 menit · 1 jam terakhir</p>
             </div>
-            <button type="button" class="satusehat-fullscreen btn btn-sm fw-semibold d-none" data-fullscreen>
-                <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
-                <span>Layar penuh</span>
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <div class="satusehat-countdown d-none" data-refresh-countdown>
+                    <span>Pembaruan berikutnya</span>
+                    <span class="satusehat-countdown-value" role="timer" aria-label="Waktu menuju pembaruan berikutnya" data-refresh-time></span>
+                </div>
+                <button type="button" class="satusehat-fullscreen btn btn-sm fw-semibold d-none" data-fullscreen>
+                    <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+                    <span>Layar penuh</span>
+                </button>
+            </div>
         </div>
         <p class="mt-3 mb-0" role="status" data-fullscreen-status hidden></p>
     </header>
@@ -26,7 +32,7 @@
                     <div class="satusehat-card-heading d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div class="satusehat-resource">
                             <div class="d-flex align-items-center gap-2">
-                                <h2 class="satusehat-card-title" id="title-<?= esc($resource, 'attr') ?>"><?= esc($resource) ?></h2>
+                                <h2 class="satusehat-card-title" id="title-<?= esc($resource, 'attr') ?>"><?= esc($resource === 'PatientMapping' ? 'Pemetaan Pasien SATUSEHAT' : $resource) ?></h2>
                                 <span class="satusehat-live d-none" aria-hidden="true" data-live></span>
                             </div>
                             <div class="satusehat-table-name"><?= esc($table) ?></div>

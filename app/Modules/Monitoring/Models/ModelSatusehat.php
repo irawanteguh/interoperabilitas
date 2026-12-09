@@ -7,7 +7,10 @@ use Config\Database;
 
 class ModelSatusehat
 {
+    private const PATIENT_MAPPING = 'PatientMapping';
+
     public const TABLES = [
+        self::PATIENT_MAPPING => 'SR01_GEN_PASIEN_MS',
         'Encounter' => ResourceLogModel::TABLES['Encounter'],
         'Condition' => ResourceLogModel::TABLES['Condition'],
         'Observation' => ResourceLogModel::TABLES['Observation'],
@@ -17,6 +20,10 @@ class ModelSatusehat
 
     public function summary(string $resource, string $environment): array
     {
+        if ($resource === self::PATIENT_MAPPING) {
+            return $this->patientMappingSummary();
+        }
+
         $db = Database::connect();
         $table = self::TABLES[$resource];
         $builder = $db->table($table)
@@ -39,5 +46,30 @@ class ModelSatusehat
         }
 
         return array_map(static fn (array $row): array => array_change_key_case($row, CASE_UPPER), $query->getResultArray());
+    }
+
+    private function patientMappingSummary(): array
+    {
+        $sql = <<<'SQL'
+            SELECT JENIS, COUNT(*) AS TOTAL_AKTIF
+            FROM (
+                SELECT CASE
+                    WHEN SATUSEHAT_ID IS NULL OR SATUSEHAT_ID IN ('X', 'NOT FOUND')
+                        THEN 'unmapped'
+                    ELSE 'mapped'
+                END AS JENIS
+                FROM SR01_GEN_PASIEN_MS
+                WHERE LOKASI_ID = ?
+                    AND AKTIF = '1'
+            )
+            GROUP BY JENIS
+            SQL;
+
+        $query = Database::connect()->query($sql, ['001']);
+        if ($query === false) {
+            throw new \RuntimeException('Query rekap pemetaan pasien SATUSEHAT gagal.');
+        }
+
+        return $query->getResultArray();
     }
 }

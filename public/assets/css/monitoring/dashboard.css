@@ -18,6 +18,26 @@
     box-shadow: 0 12px 30px rgb(35 74 84 / 12%);
 }
 
+.satusehat-countdown {
+    align-items: center;
+    background: var(--monitor-accent);
+    border-radius: .625rem;
+    color: var(--monitor-text);
+    display: flex;
+    font-size: .8125rem;
+    gap: .625rem;
+    padding: .5rem .75rem;
+}
+
+.satusehat-countdown-value {
+    color: var(--monitor-primary-hover);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    min-width: 3.5ch;
+    text-align: right;
+}
+
 .satusehat-monitor .satusehat-fullscreen {
     background: var(--monitor-primary);
     border: 1px solid var(--monitor-accent);

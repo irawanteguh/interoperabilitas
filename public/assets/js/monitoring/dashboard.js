@@ -29,14 +29,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const visible = new Set();
     const panels = new Map();
     const dashboard = document.querySelector('.satusehat-monitor');
+    const countdown = dashboard.querySelector('[data-refresh-countdown]');
+    const refreshTime = countdown.querySelector('[data-refresh-time]');
+    let nextRefresh = performance.now() + interval;
     const theme = getComputedStyle(dashboard);
     const chartColor = theme.getPropertyValue('--monitor-primary').trim();
     const textColor = theme.getPropertyValue('--monitor-text').trim();
-    const encounterSeries = [
-        { name: 'IGD', jenis: '2', color: theme.getPropertyValue('--monitor-warning-text').trim() },
-        { name: 'Rawat Jalan', jenis: '1', color: chartColor },
-        { name: 'Rawat Inap', jenis: '3', color: textColor },
-    ];
+    const warningColor = theme.getPropertyValue('--monitor-warning-text').trim();
+    const seriesByResource = {
+        Encounter: [
+            { name: 'IGD', jenis: '2', color: warningColor },
+            { name: 'Rawat Jalan', jenis: '1', color: chartColor },
+            { name: 'Rawat Inap', jenis: '3', color: textColor },
+        ],
+        PatientMapping: [
+            { name: 'Terpetakan', jenis: 'mapped', color: chartColor },
+            { name: 'Belum terpetakan', jenis: 'unmapped', color: warningColor },
+        ],
+    };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     for (const element of dashboard.querySelectorAll('[data-resource]')) {
@@ -54,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panels.set(element, {
             url,
             status,
-            series: element.dataset.resource === 'Encounter' ? encounterSeries : [{ name: 'Aktif', color: chartColor }],
+            series: seriesByResource[element.dataset.resource] ?? [{ name: 'Aktif', color: chartColor }],
             live: element.querySelector('[data-live]'),
             totalValue: element.querySelector('[data-total-value]'),
             container: element.querySelector('[data-chart]'),
@@ -77,10 +87,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const start = timestamp - historyWindow;
         const samples = panel.samples.filter(sample => sample.timestamp >= start);
-        const previous = samples[samples.length - 1];
-        if (previous && timestamp - previous.timestamp > 2 * interval) {
-            samples.push({ timestamp: previous.timestamp + interval, values: values.map(() => null) });
-        }
         samples.push({ timestamp, values });
 
         const series = panel.series.map(({ name }, index) => ({
@@ -97,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 size: 5,
             })),
         };
-        const counts = samples.flatMap(sample => sample.values).filter(count => count !== null);
+        const counts = samples.flatMap(sample => sample.values);
         const lowest = Math.min(...counts);
         const highest = Math.max(...counts);
         const padding = Math.max(1, Math.ceil((highest - lowest) * 0.15));
@@ -136,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             },
             colors: panel.series.map(({ color }) => color),
             dataLabels: { enabled: false },
-            stroke: { curve: 'straight', width: 3, dashArray: series.length > 1 ? [4, 0, 8] : 0 },
+            stroke: { curve: 'straight', width: 3, dashArray: 0 },
             markers,
             xaxis,
             yaxis,
@@ -201,6 +207,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function updateCountdown() {
+        if (document.hidden) {
+            return;
+        }
+
+        const now = performance.now();
+        if (now >= nextRefresh) {
+            nextRefresh = now + interval;
+            refreshVisible();
+        }
+
+        const seconds = Math.ceil((nextRefresh - now) / 1000);
+        const minutesText = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const secondsText = String(seconds % 60).padStart(2, '0');
+        refreshTime.textContent = minutesText + ':' + secondsText;
+    }
+
     const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
             if (entry.isIntersecting) {
@@ -215,6 +238,16 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const element of panels.keys()) {
         observer.observe(element);
     }
-    window.setInterval(refreshVisible, interval);
-    document.addEventListener('visibilitychange', refreshVisible);
+    if (panels.size > 0) {
+        updateCountdown();
+        countdown.classList.remove('d-none');
+        window.setInterval(updateCountdown, 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                nextRefresh = performance.now() + interval;
+                refreshVisible();
+                updateCountdown();
+            }
+        });
+    }
 });
