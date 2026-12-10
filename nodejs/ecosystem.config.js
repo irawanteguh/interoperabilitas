@@ -52,6 +52,13 @@ module.exports = {
             instances: 1,
         },
         {
+            name: 'interoperabilitas-observation-rad',
+            cwd: __dirname,
+            script: './observation_rad.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-encounter-igd',
             cwd: __dirname,
             script: './encounter_igd.js',
@@ -139,6 +146,13 @@ module.exports = {
             name: 'interoperabilitas-specimen-lab',
             cwd: __dirname,
             script: './specimen_lab.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-diagnosticreport-rad',
+            cwd: __dirname,
+            script: './diagnosticreport_rad.js',
             exec_mode: 'fork',
             instances: 1,
         },

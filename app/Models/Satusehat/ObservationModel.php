@@ -449,7 +449,7 @@ class ObservationModel extends Model
                 AND PR.ENCOUNTER_ID = S.ENCOUNTER_ID
                 AND PR.IDENTIFIER = S.IDENTIFIER
                 AND PR.AKTIF = '1'
-                AND PR.JENIS = S.JENIS
+                AND PR.JENIS = '1'
                 AND PR.ENVIRONMENT = S.ENVIRONMENT
                 AND PR.RESOURCE_ID IS NOT NULL
 
