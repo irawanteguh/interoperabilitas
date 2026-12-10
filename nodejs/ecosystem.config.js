@@ -135,5 +135,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-specimen-lab',
+            cwd: __dirname,
+            script: './specimen_lab.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
