@@ -4,6 +4,24 @@ namespace App\Libraries;
 
 class SatusehatRequestMetrics
 {
+    public static function initialize(string $environment): bool
+    {
+        $directory = WRITEPATH . 'logs';
+        if (! is_dir($directory) && ! @mkdir($directory, 0775, true) && ! is_dir($directory)) {
+            log_message('error', 'Folder metrik SATUSEHAT gagal dibuat.');
+            return false;
+        }
+
+        $file = @fopen(self::path($environment, time()), 'ab');
+        if ($file === false) {
+            log_message('error', 'File metrik SATUSEHAT gagal dibuat. Periksa izin writable/logs.');
+            return false;
+        }
+
+        fclose($file);
+        return true;
+    }
+
     public static function record(string $environment, int $startedAt, bool $oauth, int $status): void
     {
         $file = self::path($environment, $startedAt);
@@ -33,7 +51,7 @@ class SatusehatRequestMetrics
     public static function summarize(string $environment, int $start, int $end): array
     {
         $minutes = [];
-        $available = is_dir(WRITEPATH . 'logs') && is_readable(WRITEPATH . 'logs');
+        $available = self::initialize($environment);
         $rollingHits = 0;
         $firstHour = intdiv($start, 3600) * 3600;
 

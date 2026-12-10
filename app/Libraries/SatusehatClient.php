@@ -24,6 +24,7 @@ class SatusehatClient
         $this->config = $config ?? new Satusehat();
         $this->http = $http ?? Services::curlrequest([], null, null, false);
         $this->environment = (string) env('CI_ENVIRONMENT', 'production');
+        SatusehatRequestMetrics::initialize($this->environment);
     }
 
     /** @return string|ResponseInterface */
