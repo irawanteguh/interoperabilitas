@@ -24,18 +24,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const number = new Intl.NumberFormat('id-ID');
     const sampleTime = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' });
     const interval = 60 * 1000;
-    const historyWindow = 15 * 60 * 1000;
+    const historyWindow = 30 * 60 * 1000;
     const visible = new Set();
     const panels = new Map();
     const dashboard = document.querySelector('.satusehat-monitor');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const slides = [...dashboard.querySelectorAll('[data-slide]')];
     const slideNavigation = dashboard.querySelector('[data-slide-navigation]');
     if (slideNavigation) {
         const buttons = [...slideNavigation.querySelectorAll('[data-slide-step]')];
         const position = slideNavigation.querySelector('[data-slide-position]');
+        const toggle = slideNavigation.querySelector('[data-slide-toggle]');
         const rotationInterval = 30_000;
         let currentSlide = 0;
         let rotationTimer;
+        let paused = reducedMotion.matches;
 
         function showSlide(index) {
             slides[currentSlide].hidden = true;
@@ -51,13 +54,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function scheduleRotation() {
             window.clearTimeout(rotationTimer);
-            if (!document.hidden) {
+            if (!paused && !document.hidden) {
                 rotationTimer = window.setTimeout(() => {
                     showSlide((currentSlide + 1) % slides.length);
                     scheduleRotation();
                 }, rotationInterval);
             }
         }
+
+        function updateToggle() {
+            toggle.textContent = paused ? 'Lanjutkan slideshow' : 'Jeda slideshow';
+            scheduleRotation();
+        }
+
+        toggle.addEventListener('click', () => {
+            paused = !paused;
+            updateToggle();
+        });
 
         for (const button of buttons) {
             button.addEventListener('click', () => {
@@ -75,8 +88,135 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         slideNavigation.hidden = false;
         document.addEventListener('visibilitychange', scheduleRotation);
-        scheduleRotation();
+        updateToggle();
     }
+
+    const activity = dashboard.querySelector('[data-activity]');
+    const activityPlot = activity.querySelector('[data-activity-plot]');
+    const activityNote = activity.querySelector('[data-activity-note]');
+    const rateStatus = activity.querySelector('[data-rate-status]');
+    const limit = 200;
+    const activityData = { traffic: null, records: null };
+    const activityPending = new Set();
+
+    function resizeResourceCharts() {
+        const slidesContainer = dashboard.querySelector('.satusehat-slides');
+        const top = slidesContainer.getBoundingClientRect().top + window.scrollY;
+        const available = document.documentElement.clientHeight - top - 16;
+        slidesContainer.style.setProperty('--resource-space', `${Math.max(480, available)}px`);
+    }
+
+    const layoutResize = new ResizeObserver(resizeResourceCharts);
+    layoutResize.observe(dashboard.querySelector('.satusehat-banner'));
+    layoutResize.observe(activity);
+    layoutResize.observe(dashboard.querySelector('.satusehat-resources-heading'));
+    window.addEventListener('resize', resizeResourceCharts);
+    resizeResourceCharts();
+    function createMinuteColumn(row, max) {
+        const column = document.createElement('div');
+        const time = sampleTime.format(row.time);
+        const details = [time, row.hits == null ? 'Hit belum tersedia' : `${row.hits} hit FHIR`,
+            row.records == null ? 'Log belum tersedia' : `${row.records} baris log`];
+        if (row.fhir429 || row.oauth429) {
+            details.push(`${row.fhir429} FHIR dan ${row.oauth429} OAuth HTTP 429`);
+        }
+        column.className = 'satusehat-minute';
+        column.tabIndex = 0;
+        column.setAttribute('role', 'listitem');
+        column.setAttribute('aria-label', details.join(', '));
+
+        const tooltip = document.createElement('span');
+        tooltip.className = 'satusehat-minute-detail';
+        tooltip.setAttribute('aria-hidden', 'true');
+        tooltip.textContent = details.join(' · ');
+        const bars = document.createElement('div');
+        bars.className = 'satusehat-minute-bars';
+        for (const [key, value] of [['hits', row.hits], ['records', row.records]]) {
+            const bar = document.createElement('span');
+            bar.className = `satusehat-bar is-${key}`;
+            bar.style.height = `${(value ?? 0) / max * 100}%`;
+            bars.append(bar);
+        }
+        const label = document.createElement('span');
+        label.className = 'satusehat-minute-label';
+        label.textContent = time;
+        column.append(bars, label, tooltip);
+        return column;
+    }
+
+    function renderActivity() {
+        const { traffic, records } = activityData;
+        const trafficRows = traffic?.rows ?? [];
+        const recordsRows = records?.rows ?? [];
+        const peak = Math.max(0, ...trafficRows.map(row => row.hits));
+        const fhir429 = trafficRows.reduce((sum, row) => sum + row.fhir429, 0);
+        const oauth429 = trafficRows.reduce((sum, row) => sum + row.oauth429, 0);
+        const hasRecords = recordsRows.length > 0;
+        const latestTraffic = trafficRows[trafficRows.length - 1];
+        const latestRecords = recordsRows[recordsRows.length - 1];
+        activity.querySelector('[data-hits]').textContent = traffic ? number.format(traffic.rollingHits) : '—';
+        activity.querySelector('[data-peak]').textContent = traffic ? number.format(peak) : '—';
+        activity.querySelector('[data-rate-count]').textContent = traffic ? `${number.format(fhir429)} / ${number.format(oauth429)}` : '—';
+        activity.querySelector('[data-records]').textContent = hasRecords ? number.format(latestRecords.records) : '—';
+
+        const crossed = traffic && Math.max(peak, traffic.rollingHits) >= limit;
+        rateStatus.dataset.severity = fhir429 || oauth429 ? 'error' : crossed || !traffic?.available ? 'warning' : 'normal';
+        rateStatus.textContent = fhir429 ? 'HTTP 429 FHIR terdeteksi'
+            : oauth429 ? 'HTTP 429 OAuth terdeteksi'
+            : crossed ? 'Ambang 200 tercapai'
+            : !traffic?.available ? 'Trafik belum lengkap'
+            : peak > 0 ? 'Di bawah ambang · Tanpa HTTP 429 tercatat' : 'Belum ada hit FHIR tercatat';
+
+        const byTime = new Map([...trafficRows, ...recordsRows].map(row => [row.time, { time: row.time }]));
+        for (const row of [...trafficRows, ...recordsRows]) {
+            Object.assign(byTime.get(row.time), row);
+        }
+        const rows = [...byTime.values()].sort((left, right) => left.time - right.time).slice(-30);
+        const max = Math.max(250, ...rows.map(row => Math.max(row.hits ?? 0, row.records ?? 0))) * 1.05;
+        activityPlot.style.setProperty('--limit-level', `${limit / max * 100}%`);
+        if (!activityPlot.contains(document.activeElement)) {
+            activityPlot.replaceChildren(...rows.map(row => createMinuteColumn(row, max)));
+        }
+
+        const notes = [];
+        if (!traffic?.available) notes.push('Rekap panggilan HTTP belum lengkap.');
+        if (!records) notes.push('Rekap log Oracle belum tersedia.');
+        if (records?.unavailable.length) notes.push(`Log belum tersedia: ${records.unavailable.join(', ')}.`);
+        if (latestTraffic && latestRecords && latestTraffic.time !== latestRecords.time) notes.push('Menit terbaru kedua seri berbeda.');
+        activityNote.textContent = notes.join(' ');
+        activityNote.hidden = notes.length === 0;
+        resizeResourceCharts();
+    }
+
+    async function refreshActivity(format) {
+        if (activityPending.has(format)) return;
+        activityPending.add(format);
+        const url = new URL(window.location.href);
+        url.search = new URLSearchParams({ format }).toString();
+        url.hash = '';
+        const request = new AbortController();
+        const timeout = window.setTimeout(() => request.abort(), 20_000);
+        try {
+            const response = await fetch(url, { cache: 'no-store', signal: request.signal });
+            if (!response.ok) throw new Error('Aktivitas tidak tersedia');
+            activityData[format] = await response.json();
+        } catch {
+            activityData[format] = null;
+        } finally {
+            window.clearTimeout(timeout);
+            activityPending.delete(format);
+            renderActivity();
+        }
+    }
+
+    refreshActivity('traffic');
+    refreshActivity('records');
+    window.setInterval(() => {
+        if (!document.hidden) refreshActivity('traffic');
+    }, 15_000);
+    window.setInterval(() => {
+        if (!document.hidden) refreshActivity('records');
+    }, interval);
 
     const countdown = dashboard.querySelector('[data-refresh-countdown]');
     const refreshTime = countdown.querySelector('[data-refresh-time]');
@@ -94,10 +234,12 @@ document.addEventListener('DOMContentLoaded', () => {
         PatientMapping: [
             { name: 'Terpetakan', jenis: 'mapped', color: chartColor },
         ],
+        PractitionerMapping: [
+            { name: 'Terpetakan', jenis: 'mapped', color: chartColor },
+        ],
     };
     const { am5, am5xy, am5themes_Animated } = window;
     const gridColor = theme.getPropertyValue('--monitor-accent').trim();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     for (const element of dashboard.querySelectorAll('[data-resource]')) {
         const status = element.querySelector('[data-status]');
@@ -234,9 +376,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return rows.reduce((sum, row) => String(row.JENIS) === jenis ? sum + Number(row.TOTAL_AKTIF) : sum, 0);
         });
-        const displayedTotal = panel.resource === 'PatientMapping' ? values[0] : active;
-        panel.totalValue.classList.toggle('d-none', displayedTotal === 0);
-        panel.totalValue.textContent = displayedTotal > 0 ? number.format(displayedTotal) : '';
+        const isMapping = ['PatientMapping', 'PractitionerMapping'].includes(panel.resource);
+        const displayedTotal = isMapping ? values[0] : active;
+        panel.totalValue.classList.toggle('d-none', !isMapping && displayedTotal === 0);
+        if (isMapping) {
+            panel.totalValue.textContent = `${number.format(displayedTotal)} / ${number.format(active)}`;
+            panel.totalValue.title = 'Terpetakan / Total keseluruhan';
+            panel.totalValue.setAttribute('aria-label', `${number.format(displayedTotal)} terpetakan dari ${number.format(active)} total keseluruhan`);
+        } else {
+            panel.totalValue.textContent = displayedTotal > 0 ? number.format(displayedTotal) : '';
+        }
 
         panel.chart ??= createChart(panel);
         const { xAxis, series } = panel.chart;

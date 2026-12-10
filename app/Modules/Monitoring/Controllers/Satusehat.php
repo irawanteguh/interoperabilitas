@@ -3,8 +3,11 @@
 namespace App\Modules\Monitoring\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\SatusehatRequestMetrics;
 use App\Modules\Monitoring\Models\ModelSatusehat;
 use CodeIgniter\HTTP\ResponseInterface;
+use DateTimeImmutable;
+use DateTimeZone;
 use Throwable;
 
 class Satusehat extends BaseController
@@ -14,7 +17,12 @@ class Satusehat extends BaseController
         $this->response->setHeader('Cache-Control', 'no-store');
         $tables = ModelSatusehat::TABLES;
         $environment = 'production';
-        if ($this->request->getGet('format') === 'json') {
+        $format = $this->request->getGet('format');
+        if ($format === 'traffic' || $format === 'records') {
+            return $this->activity($format, $environment);
+        }
+
+        if ($format === 'json') {
             $resource = $this->request->getGet('resource') ?? 'Encounter';
             if (! is_string($resource) || ! isset($tables[$resource])) {
                 return $this->response->setStatusCode(404)->setJSON(['message' => 'Tabel log SATUSEHAT tidak ditemukan.']);
@@ -35,6 +43,43 @@ class Satusehat extends BaseController
             'pageStyles' => ['assets/css/root/geometric-banner.css', 'assets/css/monitoring/dashboard.css'],
             'contents' => view('App\Modules\Monitoring\Views\v_Satusehat', compact('tables', 'environment', 'assetUrl')),
         ]));
+    }
+
+    private function activity(string $format, string $environment): ResponseInterface
+    {
+        $now = time();
+        $minute = intdiv($now, 60) * 60;
+        $start = $minute - 29 * 60;
+
+        if ($format === 'traffic') {
+            $traffic = SatusehatRequestMetrics::summarize($environment, $start, $now);
+            $rows = [];
+            for ($time = $start; $time <= $minute; $time += 60) {
+                $rows[] = ['time' => $time * 1000] + ($traffic['minutes'][$time] ?? ['hits' => 0, 'fhir429' => 0, 'oauth429' => 0]);
+            }
+
+            return $this->response->setJSON([
+                'rows' => $rows,
+                'available' => $traffic['available'],
+                'rollingHits' => $traffic['rollingHits'],
+            ]);
+        }
+
+        $jakarta = new DateTimeZone('Asia/Jakarta');
+        $first = (new DateTimeImmutable('@' . $start))->setTimezone($jakarta);
+        $end = $first->modify('+30 minutes');
+        $records = (new ModelSatusehat())->recordsPerMinute($environment, $first->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'));
+        $rows = [];
+        if ($records['sources'] > 0) {
+            for ($time = $first; $time < $end; $time = $time->modify('+1 minute')) {
+                $rows[] = [
+                    'time' => $time->getTimestamp() * 1000,
+                    'records' => $records['minutes'][$time->format('Y-m-d H:i')] ?? 0,
+                ];
+            }
+        }
+
+        return $this->response->setJSON(['rows' => $rows, 'unavailable' => $records['unavailable']]);
     }
 
     private function data(string $resource, string $environment): ResponseInterface

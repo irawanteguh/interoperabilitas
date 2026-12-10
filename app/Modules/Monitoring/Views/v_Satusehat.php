@@ -3,13 +3,14 @@
 /** @var array<string, string> $tables */
 /** @var \Closure(string): string $assetUrl */
 $slides = array_chunk($tables, 6, true);
+$resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' => 'Pemetaan Praktisi'];
 ?>
-<main class="satusehat-monitor container-fluid px-3 px-md-6 px-xl-8 py-3" lang="id">
+<main class="satusehat-monitor container-fluid px-0 px-md-6 px-xl-8 py-0" lang="id">
     <header class="satusehat-banner app-geometric-banner app-module-banner text-white d-flex flex-column justify-content-center px-4 px-lg-6 py-2">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div class="app-banner-heading">
                 <h1 class="mb-2">Monitoring SATUSEHAT</h1>
-                <p class="mb-0">Log aktif · <strong>Success</strong> untuk resource pengiriman · <strong>active</strong> dan <strong>finished</strong> untuk EpisodeOfCare · <strong><?= esc($environment) ?></strong> · Pembaruan setiap 1 menit · 15 menit terakhir</p>
+                <p class="mb-0">Aktivitas integrasi · <strong><?= esc($environment) ?></strong></p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <div class="satusehat-countdown d-none" data-refresh-countdown>
@@ -22,16 +23,45 @@ $slides = array_chunk($tables, 6, true);
                 </button>
             </div>
         </div>
-        <p class="mt-3 mb-0" role="status" data-fullscreen-status hidden></p>
+        <p class="mt-0 mb-0" role="status" data-fullscreen-status hidden></p>
     </header>
     <noscript><p>Aktifkan JavaScript untuk menampilkan grafik.</p></noscript>
+    <section class="satusehat-activity" aria-labelledby="satusehat-activity-title" data-activity>
+        <div class="satusehat-activity-header">
+            <div>
+                <h2 id="satusehat-activity-title">Aktivitas per menit</h2>
+                <p>30 menit terakhir · WIB</p>
+            </div>
+            <span class="satusehat-rate-status" data-rate-status role="status">Memuat trafik</span>
+        </div>
+        <dl class="satusehat-metrics">
+            <div><dt>Hit FHIR · 60 detik terakhir</dt><dd data-hits>—</dd></div>
+            <div><dt>Puncak hit per menit</dt><dd data-peak>—</dd></div>
+            <div><dt>HTTP 429 · FHIR / OAuth</dt><dd data-rate-count>—</dd></div>
+            <div><dt>Baris log · menit terbaru</dt><dd data-records>—</dd></div>
+        </dl>
+        <div class="satusehat-activity-legend">
+            <span class="satusehat-key is-hits">Hit FHIR</span>
+            <span class="satusehat-key is-records">Baris log Oracle</span>
+            <span class="satusehat-key is-limit">Ambang pantau 200 hit/menit</span>
+        </div>
+        <div class="satusehat-activity-plot" data-activity-plot role="list" aria-label="Hit FHIR dan jumlah log per menit"></div>
+        <p class="satusehat-activity-note" data-activity-note role="status">Memuat riwayat aktivitas.</p>
+    </section>
+    <div class="satusehat-resources-heading">
+        <div>
+            <h2>Rekap resource</h2>
+            <p>Resource aktif per tabel · grafik diperbarui setiap menit</p>
+        </div>
     <?php if (count($slides) > 1) { ?>
         <nav class="d-flex flex-wrap align-items-center justify-content-end gap-2" aria-label="Navigasi slide grafik" data-slide-navigation hidden>
+            <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-toggle aria-controls="satusehat-slides">Jeda slideshow</button>
             <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-step="-1" aria-controls="satusehat-slides" disabled>Sebelumnya</button>
             <span class="satusehat-slide-position px-2" data-slide-position role="status">1 / <?= count($slides) ?></span>
             <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-step="1" aria-controls="satusehat-slides">Berikutnya</button>
         </nav>
     <?php } ?>
+    </div>
     <div class="satusehat-slides" id="satusehat-slides">
         <?php foreach ($slides as $index => $slide) { ?>
             <section aria-label="Slide grafik <?= $index + 1 ?>" data-slide<?= $index === 0 ? '' : ' hidden' ?>>
@@ -39,10 +69,10 @@ $slides = array_chunk($tables, 6, true);
                     <?php foreach ($slide as $resource => $table): ?>
                         <section class="satusehat-card card overflow-hidden" aria-labelledby="title-<?= esc($resource, 'attr') ?>"
                             data-resource="<?= esc($resource, 'attr') ?>">
-                            <div class="satusehat-card-heading d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="satusehat-card-heading d-flex flex-wrap align-items-center justify-content-between gap-0">
                                 <div class="satusehat-resource">
                                     <div class="d-flex align-items-center gap-2">
-                                        <h2 class="satusehat-card-title" id="title-<?= esc($resource, 'attr') ?>"><?= esc($resource === 'PatientMapping' ? 'Pemetaan Pasien SATUSEHAT' : $resource) ?></h2>
+                                        <h0 class="satusehat-card-title" id="title-<?= esc($resource, 'attr') ?>"><?= esc($resourceNames[$resource] ?? $resource) ?></h0>
                                         <span class="satusehat-live d-none" aria-hidden="true" data-live></span>
                                     </div>
                                     <div class="satusehat-table-name"><?= esc($table) ?></div>

@@ -13,6 +13,7 @@ class SatusehatClient
 {
     private Satusehat $config;
     private CURLRequest $http;
+    private string $environment;
     private ?string $accessToken = null;
     private int $tokenExpiresAt = 0;
     private ?ResponseInterface $lastGetResponse = null;
@@ -22,6 +23,7 @@ class SatusehatClient
     {
         $this->config = $config ?? new Satusehat();
         $this->http = $http ?? Services::curlrequest([], null, null, false);
+        $this->environment = (string) env('CI_ENVIRONMENT', 'production');
     }
 
     /** @return string|ResponseInterface */
@@ -39,7 +41,7 @@ class SatusehatClient
                 'client_id'     => $this->config->clientId,
                 'client_secret' => $this->config->clientSecret,
             ],
-        ]);
+        ], true);
 
         $status = $response->getStatusCode();
         if ($status === 429) {
@@ -175,14 +177,23 @@ class SatusehatClient
         return $response;
     }
 
-    private function request(string $method, string $url, array $options): ResponseInterface
+    private function request(string $method, string $url, array $options, bool $oauth = false): ResponseInterface
     {
-        return $this->http->request($method, $url, $options + [
-            'connect_timeout' => 5,
-            'timeout'         => 30,
-            'http_errors'     => false,
-            'allow_redirects' => false,
-            'verify'          => true,
-        ]);
+        $startedAt = time();
+        $status = 0;
+        try {
+            $response = $this->http->request($method, $url, $options + [
+                'connect_timeout' => 5,
+                'timeout'         => 30,
+                'http_errors'     => false,
+                'allow_redirects' => false,
+                'verify'          => true,
+            ]);
+            $status = $response->getStatusCode();
+
+            return $response;
+        } finally {
+            SatusehatRequestMetrics::record($this->environment, $startedAt, $oauth, $status);
+        }
     }
 }
