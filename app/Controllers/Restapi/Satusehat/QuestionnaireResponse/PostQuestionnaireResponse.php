@@ -32,7 +32,7 @@ class PostQuestionnaireResponse extends BaseController
     public function QuestionnaireResponseMalnutrisiRJ(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-        $resultmodels = $this->isDevelopment ? $this->questionnaireResponseModel->MalnutrisiRJ($this->environment) : [];
+        $resultmodels = $this->questionnaireResponseModel->MalnutrisiRJ($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -53,14 +53,18 @@ class PostQuestionnaireResponse extends BaseController
             $result['satusehat_id']    = null;
             $result['upstream_status'] = null;
 
+            if ($this->isDevelopment) {
+                $data['author']['id'] = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+            } else {
+                $data['author']['id'] = $listdata->PRACTITIONER_ID;
+            }
+
             if (empty($listdata->AUTHORED)) {
                 $result['status'] = 'Invalid Data';
                 $result['message'] = 'Waktu pencatatan asesmen untuk QuestionnaireResponse tidak tersedia.';
                 $batchResults[] = $result;
                 continue;
             }
-
-            $data['author']['id'] = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
 
             if (! is_string($data['author']['id']) || $data['author']['id'] === 'X' || ! preg_match('~^[A-Za-z0-9.-]{1,64}$~D', $data['author']['id'])) {
                 $result['status'] = 'Invalid Data';

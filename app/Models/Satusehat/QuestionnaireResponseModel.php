@@ -16,7 +16,7 @@ class QuestionnaireResponseModel extends Model
                 A.DOKTER_ID,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.MASALAH_NUTRISI,
-                C.IHS_ID,
+                C.IHS_ID AS PRACTITIONER_ID,
                 C.NAMA,
                 TO_CHAR(
                     B.CREATED_DATE - INTERVAL '7' HOUR,
@@ -36,22 +36,23 @@ class QuestionnaireResponseModel extends Model
                 AND C.LOKASI_ID = A.LOKASI_ID
                 AND 'SIRS01_' || UPPER(C.USER_ID) = UPPER(B.CREATED_BY)
 
-            LEFT JOIN SR01_SATUSEHAT_TRANS_QUESTIONNAIRE L
-                ON L.LOKASI_ID = A.LOKASI_ID
-                AND L.PASIEN_ID = A.PASIEN_ID
-                AND L.EPISODE_ID = A.EPISODE_ID
-                AND L.ENCOUNTER_ID = A.RESOURCE_ID
-                AND L.JENIS = '1'
-                AND L.ENVIRONMENT = A.ENVIRONMENT
-                AND L.IDENTIFIER = 'Q0014-' || A.EPISODE_ID
-                AND L.STATUS = 'Success'
-
             WHERE A.LOKASI_ID = '001'
-                AND A.AKTIF = '1'
-                AND A.JENIS = '1'
-                AND A.ENVIRONMENT = ?
-                AND A.RESOURCE_ID IS NOT NULL
-                AND L.ENCOUNTER_ID IS NULL
+            AND A.AKTIF = '1'
+            AND A.JENIS = '1'
+            AND A.ENVIRONMENT = ?
+            AND A.RESOURCE_ID IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1
+                FROM SR01_SATUSEHAT_TRANS_QUESTIONNAIRE L
+                WHERE L.LOKASI_ID = A.LOKASI_ID
+                    AND L.PASIEN_ID = A.PASIEN_ID
+                    AND L.EPISODE_ID = A.EPISODE_ID
+                    AND L.ENCOUNTER_ID = A.RESOURCE_ID
+                    AND L.JENIS = '1'
+                    AND L.ENVIRONMENT = A.ENVIRONMENT
+                    AND L.IDENTIFIER = 'Q0014-' || A.EPISODE_ID
+                    AND L.STATUS = 'Success'
+            )
 
             ORDER BY
                 A.CREATED_DATE DESC NULLS LAST,
@@ -59,7 +60,6 @@ class QuestionnaireResponseModel extends Model
                 B.CREATED_DATE DESC NULLS LAST,
                 B.ROWID DESC,
                 C.USER_ID ASC
-
             FETCH FIRST 10 ROWS ONLY
         SQL;
 
