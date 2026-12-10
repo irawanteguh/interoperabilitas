@@ -170,5 +170,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-careplan-rj',
+            cwd: __dirname,
+            script: './careplan_rj.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
