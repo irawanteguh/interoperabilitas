@@ -40,6 +40,7 @@ $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' =
             <div><dt>HTTP 429 · FHIR / OAuth</dt><dd data-rate-count>—</dd></div>
             <div><dt>Baris log · menit terbaru</dt><dd data-records>—</dd></div>
         </dl>
+        <p class="mb-3" data-peak-sources role="status"></p>
         <div class="satusehat-activity-legend">
             <span class="satusehat-key is-hits">Hit FHIR</span>
             <span class="satusehat-key is-records">Baris log Oracle</span>

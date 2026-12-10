@@ -156,6 +156,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const latestRecords = recordsRows[recordsRows.length - 1];
         activity.querySelector('[data-hits]').textContent = traffic ? number.format(traffic.rollingHits) : '—';
         activity.querySelector('[data-peak]').textContent = traffic ? number.format(peak) : '—';
+        const peakRow = trafficRows.find(row => row.hits === peak && peak > 0);
+        const sources = Object.entries(peakRow?.sources ?? {}).sort((left, right) => right[1] - left[1]);
+        const peakSources = activity.querySelector('[data-peak-sources]');
+        peakSources.textContent = peakRow
+            ? `Sumber pada puncak ${sampleTime.format(peakRow.time)} · ${sources.length ? sources.map(([source, hits]) => `${source === 'Unknown' ? 'Sumber belum tercatat' : source.replace(':', ' ')} ${number.format(hits)} hit`).join(' · ') : 'Rincian sumber belum tercatat pada log lama.'}`
+            : '';
         activity.querySelector('[data-rate-count]').textContent = traffic ? `${number.format(fhir429)} / ${number.format(oauth429)}` : '—';
         activity.querySelector('[data-records]').textContent = hasRecords ? number.format(latestRecords.records) : '—';
 

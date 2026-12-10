@@ -22,10 +22,11 @@ class SatusehatRequestMetrics
         return true;
     }
 
-    public static function record(string $environment, int $startedAt, bool $oauth, int $status): void
+    public static function record(string $environment, int $startedAt, bool $oauth, int $status, string $source = 'Unknown'): void
     {
         $file = self::path($environment, $startedAt);
-        $line = sprintf("%d %d %d\n", $startedAt, $oauth, $status);
+        $source = preg_match('/\A[A-Za-z]+:[A-Za-z]+\z/', $source) ? $source : 'Unknown';
+        $line = sprintf("%d %d %d %s\n", $startedAt, $oauth, $status, $source);
         $stream = @fopen($file, 'c+b');
         if ($stream === false) {
             log_message('error', 'Metrik permintaan SATUSEHAT gagal dicatat.');
@@ -74,20 +75,24 @@ class SatusehatRequestMetrics
             }
 
             while (($line = fgets($file)) !== false) {
-                if (! preg_match('/\A(\d+) ([01]) (\d+)\s*\z/', $line, $parts)) {
+                if (! preg_match('/\A(\d+) ([01]) (\d+)(?: ([A-Za-z:]+))?\s*\z/', $line, $parts)) {
                     $available = false;
                     continue;
                 }
 
-                [, $time, $oauth, $status] = array_map('intval', $parts);
+                $time = (int) $parts[1];
+                $oauth = (int) $parts[2];
+                $status = (int) $parts[3];
+                $source = $parts[4] ?? 'Unknown';
                 if ($time < $start || $time > $end) {
                     continue;
                 }
 
                 $minute = intdiv($time, 60) * 60;
-                $minutes[$minute] ??= ['hits' => 0, 'fhir429' => 0, 'oauth429' => 0];
+                $minutes[$minute] ??= ['hits' => 0, 'fhir429' => 0, 'oauth429' => 0, 'sources' => []];
                 if ($oauth === 0) {
                     $minutes[$minute]['hits']++;
+                    $minutes[$minute]['sources'][$source] = ($minutes[$minute]['sources'][$source] ?? 0) + 1;
                     $rollingHits += $time > $end - 60 ? 1 : 0;
                 }
 

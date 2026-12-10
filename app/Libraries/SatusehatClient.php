@@ -194,7 +194,10 @@ class SatusehatClient
 
             return $response;
         } finally {
-            SatusehatRequestMetrics::record($this->environment, $startedAt, $oauth, $status);
+            $relative = substr($url, strlen(rtrim($this->config->fhirBaseUrl, '/')));
+            $resource = explode('/', trim($relative, '/'))[0];
+            $source = $oauth ? 'OAuth' : ($url === $this->config->bundleUrl ? 'Bundle' : $resource);
+            SatusehatRequestMetrics::record($this->environment, $startedAt, $oauth, $status, $method . ':' . $source);
         }
     }
 }
