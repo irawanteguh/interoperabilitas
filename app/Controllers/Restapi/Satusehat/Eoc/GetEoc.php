@@ -9,20 +9,22 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class GetEoc extends BaseController
 {
-    private EocModel $EocModel;
+    private EocModel $eocModel;
     private SatusehatClient $satusehatClient;
+    private string $environment;
 
     public function __construct()
     {
-        $this->EocModel = new EocModel();
+        $this->eocModel = new EocModel();
         $this->satusehatClient = new SatusehatClient();
+        $this->environment = env('CI_ENVIRONMENT');
     }
 
     public function EocANC(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
 
-        $resultmodels = $this->EocModel->dataanc(env('CI_ENVIRONMENT'));
+        $resultmodels = $this->eocModel->dataanc($this->environment);
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
@@ -101,9 +103,9 @@ class GetEoc extends BaseController
                 }
 
                 if (($resource->resourceType ?? null) === 'EpisodeOfCare' && is_string($resource->id ?? null) && preg_match('/\A[A-Za-z0-9.-]{1,64}\z/', $resource->id) && ($resource->status ?? null) === 'active' && ($resource->patient->reference ?? null) === 'Patient/' . $patient->SATUSEHAT_ID && in_array('ANC', $types, true)) {
-                    $saved = $this->EocModel->saveEoc($patient->IBU_PASIEN_ID, $resource->id, 'active', 'ANC', env('CI_ENVIRONMENT'));
-                    $result['status'] = $saved ? 'Success' : 'Log Failed';
-                    $result['message'] = $saved ? 'EpisodeOfCare ANC aktif berhasil disimpan.' : 'EpisodeOfCare gagal disimpan.';
+                    $saved = $this->eocModel->saveEoc($patient->IBU_PASIEN_ID, $resource, 'ANC', $this->environment);
+                    $result['status']  = $saved ? 'Success' : 'Log Failed';
+                    $result['message'] = $saved ? 'EpisodeOfCare ANC yang sudah ada di SATUSEHAT berhasil dicatat di log.' : 'EpisodeOfCare ANC yang sudah ada ditemukan, tetapi log gagal disimpan.';
                 }
 
                 $batchResults[] = $result;

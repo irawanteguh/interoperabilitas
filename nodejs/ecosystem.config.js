@@ -177,5 +177,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-episodeofcare-anc-create',
+            cwd: __dirname,
+            script: './episodeofcare_anc_create.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };

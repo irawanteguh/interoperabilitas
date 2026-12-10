@@ -13,6 +13,61 @@ class SatusehatResourceRecovery
         $this->client = $client;
     }
 
+    public function findEpisodeOfCare(array $body): array
+    {
+        $patientReference = $body['patient']['reference'];
+        $response = $this->client->get('EpisodeOfCare', ['patient' => substr($patientReference, strlen('Patient/'))]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+
+        if ($responsecode !== 200 || ($bundle->resourceType ?? null) !== 'Bundle' || ($bundle->type ?? null) !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? null) === 'next') {
+                return [$response, null];
+            }
+        }
+
+        $resourceCount = 0;
+        $matches = [];
+        foreach ($entries as $entry) {
+            $resource = $entry->resource ?? null;
+            if (($resource->resourceType ?? null) === 'OperationOutcome') {
+                $issues = $resource->issue ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+
+            $resourceCount++;
+            if (($resource->resourceType ?? null) !== 'EpisodeOfCare' || ($resource->status ?? null) !== $body['status'] || ($resource->patient->reference ?? null) !== $patientReference || ! is_string($resource->id ?? null) || ! preg_match('~^[A-Za-z0-9.-]{1,64}$~D', $resource->id)) {
+                continue;
+            }
+
+            $types = $resource->type ?? [];
+            foreach (is_array($types) ? $types : [] as $type) {
+                $codings = $type->coding ?? [];
+                foreach (is_array($codings) ? $codings : [] as $coding) {
+                    if (($coding->system ?? null) === $body['type'][0]['coding'][0]['system'] && ($coding->code ?? null) === $body['type'][0]['coding'][0]['code']) {
+                        $matches[] = $resource;
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        if (isset($bundle->total) && $bundle->total !== $resourceCount) {
+            return [$response, null];
+        }
+
+        return [$response, count($matches) === 1 ? $matches[0] : null];
+    }
+
     public function findPatient(string $nik): array
     {
         $response = $this->client->getPatientId($nik);

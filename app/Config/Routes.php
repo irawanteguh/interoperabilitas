@@ -37,6 +37,7 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('encounterigd', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterIGD');
     $routes->post('encounterri', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRI');
     $routes->post('eocanc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
+    $routes->post('episodeofcareanc', 'Restapi\Satusehat\Eoc\PostEoc::EocANC');
     $routes->post('servicerequestrad', 'Restapi\Satusehat\ServiceRequest\PostServiceRequest::ServiceRequestRAD');
     $routes->post('servicerequestlab', 'Restapi\Satusehat\ServiceRequest\PostServiceRequest::ServiceRequestLAB');
     $routes->post('specimenlab', 'Restapi\Satusehat\Specimen\PostSpecimen::SpecimenLAB');
