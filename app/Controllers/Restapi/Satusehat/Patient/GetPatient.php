@@ -11,13 +11,15 @@ use CodeIgniter\HTTP\ResponseInterface;
 class GetPatient extends BaseController
 {
     private PatientModel $patientModel;
+    private string $environment;
     private bool $isDevelopment;
     private SatusehatClient $satusehatClient;
 
     public function __construct()
     {
         $this->patientModel = new PatientModel();
-        $this->isDevelopment = env('CI_ENVIRONMENT') === 'development';
+        $this->environment = env('CI_ENVIRONMENT');
+        $this->isDevelopment = $this->environment === 'development';
         $this->satusehatClient = new SatusehatClient();
     }
 
@@ -26,9 +28,22 @@ class GetPatient extends BaseController
         $this->response->setHeader('Cache-Control', 'no-store');
         $resultmodels = $this->patientModel->datapasien();
 
+        return $this->processBatch($resultmodels, 'Tidak ada pasien yang perlu diproses.');
+    }
+
+    public function PatientByNIKRI(): ResponseInterface
+    {
+        $this->response->setHeader('Cache-Control', 'no-store');
+        $resultmodels = $this->patientModel->datapasienrawatinap($this->environment);
+
+        return $this->processBatch($resultmodels, 'Tidak ada pasien rawat inap yang perlu dipetakan.');
+    }
+
+    private function processBatch(array $resultmodels, string $emptyMessage): ResponseInterface
+    {
         if ($resultmodels === []) {
             return $this->response->setJSON([
-                'message' => 'Tidak ada pasien yang perlu diproses.',
+                'message' => $emptyMessage,
                 'results' => [],
             ]);
         }
@@ -84,8 +99,7 @@ class GetPatient extends BaseController
                 continue;
             }
             
-            if (($body->resourceType ?? null) !== 'Bundle' || ! is_array($response)
-                || ($total !== null && (! is_int($total) || $total < 0))) {
+            if (($body->resourceType ?? null) !== 'Bundle' || ! is_array($response) || ($total !== null && (! is_int($total) || $total < 0))) {
                 $result['status']          = 'Invalid Response';
                 $result['message']         = 'Respons SATUSEHAT tidak valid.';
                 

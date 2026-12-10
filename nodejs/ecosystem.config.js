@@ -17,6 +17,13 @@ module.exports = {
             instances: 1,
         },
         {
+            name: 'interoperabilitas-patient-ri',
+            cwd: __dirname,
+            script: './patient_ri.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-observation-rj-ttv-nadi',
             cwd: __dirname,
             script: './observation_rj_ttv_nadi.js',

@@ -111,7 +111,7 @@ function startService(configuration) {
 
     async function callService(job) {
         const { endpoint, controller, action, nameLabel } = job;
-        const isPerson = endpoint === 'patient' || endpoint === 'practitioner';
+        const isPerson = controller === 'GetPatient' || endpoint === 'practitioner';
         const isEoc = controller === 'GetEoc';
         const widths = isPerson ? [19, 16, 24, 16, 16] : [19, 16, 24, 36];
         function printDetail(result, color) {

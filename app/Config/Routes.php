@@ -25,6 +25,7 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
 
     $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
     $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
+    $routes->post('patientri', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIKRI');
     $routes->post('encounterrj', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRJ');
     $routes->post('immunizationrj', 'Restapi\Satusehat\Immunization\PostImmunization::ImmunizationRJ');
     $routes->post('allergyintoleranceudang', 'Restapi\Satusehat\AllergyIntolerance\PostAllergyIntolerance::AllergyIntoleranceUdang');
