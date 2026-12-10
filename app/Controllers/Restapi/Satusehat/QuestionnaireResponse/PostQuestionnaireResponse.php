@@ -32,7 +32,7 @@ class PostQuestionnaireResponse extends BaseController
     public function QuestionnaireResponseMalnutrisiRJ(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');
-        $resultmodels = $this->isDevelopment ? $this->questionnaireResponseModel->rawatjalan($this->environment) : [];
+        $resultmodels = $this->isDevelopment ? $this->questionnaireResponseModel->MalnutrisiRJ($this->environment) : [];
 
         if ($resultmodels === []) {
             return $this->response->setJSON([
