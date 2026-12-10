@@ -74,7 +74,7 @@ class PatientModel extends Model
                 ON P.LOKASI_ID = A.LOKASI_ID
                 AND P.PASIEN_ID = A.PASIEN_ID
                 AND P.AKTIF = '1'
-                AND (P.SATUSEHAT_ID IS NULL OR P.SATUSEHAT_ID IN ('X', 'NOT FOUND'))
+                AND (P.SATUSEHAT_ID IS NULL OR P.SATUSEHAT_ID = 'X')
                 AND REGEXP_LIKE(P.NO_IDENTITAS, '^[0-9]{16}$')
 
             WHERE A.LOKASI_ID = '001'
