@@ -397,6 +397,15 @@ class EncounterModel extends Model
                         AND E.ENVIRONMENT = ?
                 )
 
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM SR01_MED_LOGIN_BAYI E
+                    WHERE E.LOKASI_ID = A.LOKASI_ID
+                        AND E.IBU_PASIEN_ID = A.PASIEN_ID
+                        AND E.EPISODE_IBU = A.EPISODE_ID
+                        AND E.AKTIF = '1'
+                )
+
             ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC
             FETCH FIRST 20 ROWS ONLY
         SQL;
