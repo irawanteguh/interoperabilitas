@@ -11,11 +11,40 @@
 
     background: linear-gradient(180deg, var(--monitor-accent), #f8fbfa 24rem);
     color: var(--monitor-text);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(.375rem, 1.25vh, .875rem);
+    height: 100vh;
+    height: 100dvh;
 }
 
-.satusehat-banner {
-    --app-module-banner-min-height: 128px;
+.satusehat-monitor .satusehat-banner {
+    --app-module-banner-min-height: 0;
     box-shadow: 0 12px 30px rgb(35 74 84 / 12%);
+}
+
+.satusehat-slides {
+    flex: 1;
+    min-height: 0;
+}
+
+.satusehat-slides > [data-slide],
+.satusehat-slide-grid {
+    height: 100%;
+}
+
+.satusehat-slide-grid {
+    display: grid;
+    gap: clamp(.375rem, 1.25vh, .875rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 992px) {
+    .satusehat-slide-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .satusehat-countdown {
@@ -61,16 +90,36 @@
 }
 
 .satusehat-card.card {
-    --monitor-card-padding: .875rem 1rem;
+    --monitor-card-padding: clamp(.25rem, 1vh, .625rem) clamp(.375rem, 1vw, .875rem);
     border: 1px solid var(--monitor-border);
     border-radius: 1rem;
     box-shadow: 0 5px 20px rgb(35 74 84 / 7%);
 }
 
+.satusehat-monitor [data-slide-navigation][hidden] {
+    display: none !important;
+}
+
+.satusehat-monitor .satusehat-slide-button {
+    background: var(--monitor-accent);
+    border: 1px solid var(--monitor-border);
+    color: var(--monitor-text);
+    font-weight: 600;
+}
+
+.satusehat-monitor .satusehat-slide-button:hover,
+.satusehat-monitor .satusehat-slide-button:focus-visible {
+    background: var(--monitor-primary-hover);
+    color: #fff;
+}
+
+.satusehat-slide-position {
+    font-variant-numeric: tabular-nums;
+}
+
 .satusehat-card-heading {
     background: var(--monitor-accent);
     border-bottom: 1px solid var(--monitor-border);
-    min-height: 5.75rem;
     padding: var(--monitor-card-padding);
 }
 
@@ -116,12 +165,26 @@
 }
 
 .satusehat-card .satusehat-card-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: var(--monitor-card-padding);
 }
 
 .satusehat-chart {
-    height: 350px;
+    flex: 1;
+    min-height: 0;
     width: 100%;
+}
+
+@media (max-height: 650px), (max-width: 575px) {
+    .satusehat-card-title {
+        font-size: .9375rem;
+    }
+
+    .satusehat-table-name {
+        display: none;
+    }
 }
 
 .satusehat-status {

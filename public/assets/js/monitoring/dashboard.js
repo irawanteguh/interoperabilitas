@@ -28,6 +28,56 @@ document.addEventListener('DOMContentLoaded', () => {
     const visible = new Set();
     const panels = new Map();
     const dashboard = document.querySelector('.satusehat-monitor');
+    const slides = [...dashboard.querySelectorAll('[data-slide]')];
+    const slideNavigation = dashboard.querySelector('[data-slide-navigation]');
+    if (slideNavigation) {
+        const buttons = [...slideNavigation.querySelectorAll('[data-slide-step]')];
+        const position = slideNavigation.querySelector('[data-slide-position]');
+        const rotationInterval = 30_000;
+        let currentSlide = 0;
+        let rotationTimer;
+
+        function showSlide(index) {
+            slides[currentSlide].hidden = true;
+            slides[index].hidden = false;
+            currentSlide = index;
+            position.textContent = `${currentSlide + 1} / ${slides.length}`;
+
+            for (const button of buttons) {
+                const target = currentSlide + Number(button.dataset.slideStep);
+                button.disabled = target < 0 || target >= slides.length;
+            }
+        }
+
+        function scheduleRotation() {
+            window.clearTimeout(rotationTimer);
+            if (!document.hidden) {
+                rotationTimer = window.setTimeout(() => {
+                    showSlide((currentSlide + 1) % slides.length);
+                    scheduleRotation();
+                }, rotationInterval);
+            }
+        }
+
+        for (const button of buttons) {
+            button.addEventListener('click', () => {
+                const nextSlide = currentSlide + Number(button.dataset.slideStep);
+                if (nextSlide < 0 || nextSlide >= slides.length) {
+                    return;
+                }
+
+                showSlide(nextSlide);
+                scheduleRotation();
+                if (button.disabled) {
+                    buttons.find(control => !control.disabled)?.focus();
+                }
+            });
+        }
+        slideNavigation.hidden = false;
+        document.addEventListener('visibilitychange', scheduleRotation);
+        scheduleRotation();
+    }
+
     const countdown = dashboard.querySelector('[data-refresh-countdown]');
     const refreshTime = countdown.querySelector('[data-refresh-time]');
     let nextRefresh = performance.now() + interval;

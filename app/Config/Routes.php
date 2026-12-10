@@ -32,6 +32,12 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('medicationrequestordernonracikan', 'Restapi\Satusehat\MedicationRequest\PostMedicationRequest::OrderNonaRacikan');
     $routes->post('medicationdispenseordernonracikan', 'Restapi\Satusehat\MedicationDispense\PostMedicationDispense::OrderNonaRacikan');
     $routes->post('careplanrj', 'Restapi\Satusehat\CarePlan\PostCarePlan::CarePlanRJ');
+    $routes->post('nutritionorderri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::makanpagi_ri');
+    $routes->post('nutritionorder_snackpagi_ri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::snackpagi_ri');
+    $routes->post('nutritionorder_makansiang_ri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::makansiang_ri');
+    $routes->post('nutritionorder_snacksore_ri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::snacksore_ri');
+    $routes->post('nutritionorder_makanmalam_ri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::makanmalam_ri');
+    $routes->post('nutritionorder_snackmalam_ri', 'Restapi\Satusehat\NutritionOrder\PostNutritionOrder::snackmalam_ri');
     $routes->post('questionnaireResponseMalnutrisiRJ', 'Restapi\Satusehat\QuestionnaireResponse\PostQuestionnaireResponse::QuestionnaireResponseMalnutrisiRJ');
     $routes->post('clinicalimpressionrj', 'Restapi\Satusehat\ClinicalImpression\PostClinicalImpression::ClinicalImpressionRJ');
     $routes->post('encounterigd', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterIGD');

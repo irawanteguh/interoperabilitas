@@ -28,12 +28,18 @@ class ModelSatusehat
 
         $db = Database::connect();
         $table = self::TABLES[$resource];
+        $isEpisodeOfCare = $resource === 'EpisodeOfCare';
         $builder = $db->table($table)
             ->where('ENVIRONMENT', $environment)
-            ->where('AKTIF', '1')
-            ->where('STATUS', 'Success');
+            ->where('AKTIF', '1');
 
-        $columns = [$resource === 'EpisodeOfCare' ? 'TYPE' : 'JENIS', 'STATUS'];
+        if ($isEpisodeOfCare) {
+            $builder->whereIn('STATUS', ['active', 'finished']);
+        } else {
+            $builder->where('STATUS', 'Success');
+        }
+
+        $columns = [$isEpisodeOfCare ? 'TYPE' : 'JENIS', 'STATUS'];
 
         $query = $builder
             ->select($columns)

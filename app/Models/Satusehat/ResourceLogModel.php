@@ -21,6 +21,7 @@ class ResourceLogModel extends Model
         'Observation'           => 'SR01_SATUSEHAT_TRANS_OBSERVATION',
         'Composition'           => 'SR01_SATUSEHAT_TRANS_COMPOSITION',
         'CarePlan'              => 'SR01_SATUSEHAT_TRANS_CAREPLAN',
+        'NutritionOrder'        => 'SR01_SATUSEHAT_TRANS_NUTRITIONORDER',
         'ClinicalImpression'    => 'SR01_SATUSEHAT_TRANS_CLINICALIMP',
         'QuestionnaireResponse' => 'SR01_SATUSEHAT_TRANS_QUESTIONNAIRE',
     ];
@@ -101,7 +102,7 @@ class ResourceLogModel extends Model
                 $logs[$logIndex]['ENCOUNTER_ID'] = $encounterId;
             }
 
-            if (in_array($type, ['ServiceRequest', 'Specimen', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
+            if (in_array($type, ['ServiceRequest', 'Specimen', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'NutritionOrder', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
                 if ($type === 'DiagnosticReport') {

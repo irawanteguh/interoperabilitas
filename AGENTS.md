@@ -334,6 +334,9 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 
 - Pada tabel log Encounter (`SR01_SATUSEHAT_TRANS_ENCOUNTER`) dan Condition (`SR01_SATUSEHAT_TRANS_CONDITION`), gunakan `JENIS = '1'` untuk rawat jalan, `JENIS = '2'` untuk IGD, dan `JENIS = '3'` untuk rawat inap. Gunakan pemetaan yang sama pada filter query model dan saat menyimpan log melalui `saveResource()` atau `saveBundle()`.
 
+- Pada tabel log NutritionOrder (`SR01_SATUSEHAT_TRANS_NUTRITIONORDER`), gunakan `JENIS = '1'` untuk pengiriman makan pagi rawat inap (`makanpagi_ri`). Gunakan identifier `PASIEN_ID-EPISODE_ID-TRANS_ID` pada payload dan filter log. Ambil `PASIEN_ID` dan `EPISODE_ID` dari log Encounter serta `TRANS_ID` dari verifikasi dietisien.
+- Untuk fungsi NutritionOrder rawat inap lainnya, gunakan `JENIS = '2'` untuk `SNACK_PAGI`, `JENIS = '3'` untuk `MAKAN_SIANG`, `JENIS = '4'` untuk `SNACK_SORE`, `JENIS = '5'` untuk `MAKAN_MALAM`, dan `JENIS = '6'` untuk `SNACK_MALAM`. Tambahkan nama kolom pada identifier dengan format `PASIEN_ID-EPISODE_ID-TRANS_ID-NAMA_KOLOM`. Gunakan identifier dan `JENIS` yang sama pada payload atau penyimpanan log dan pada filter deduplikasi sesuai field masing-masing.
+
 - Untuk `ServiceRequest`, gunakan `JENIS = '1'` untuk order radiologi dan `JENIS = '2'` untuk order laboratorium. Gunakan nilai yang sama saat memeriksa log pengiriman di query model dan saat memanggil `saveResource()`.
 
 - Setelah respons pembuatan resource lolos validasi, panggil `$this->resourceLogModel->saveResource()` dengan data item, payload, resource yang dikembalikan upstream, kode HTTP, `$this->environment`, dan nilai `jenis` yang sesuai dengan layanan.
