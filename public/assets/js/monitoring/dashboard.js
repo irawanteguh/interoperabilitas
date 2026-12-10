@@ -39,6 +39,13 @@ document.addEventListener('DOMContentLoaded', () => {
         let currentSlide = 0;
         let rotationTimer;
         let paused = reducedMotion.matches;
+        const pauseKey = 'satusehat-slideshow-paused';
+        try {
+            const savedPause = window.localStorage.getItem(pauseKey);
+            if (savedPause !== null) paused = savedPause === 'true';
+        } catch {
+            // Tetap gunakan status jeda di memori bila penyimpanan browser dibatasi.
+        }
 
         function showSlide(index) {
             slides[currentSlide].hidden = true;
@@ -56,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.clearTimeout(rotationTimer);
             if (!paused && !document.hidden) {
                 rotationTimer = window.setTimeout(() => {
+                    if (paused || document.hidden) return;
                     showSlide((currentSlide + 1) % slides.length);
                     scheduleRotation();
                 }, rotationInterval);
@@ -64,11 +72,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function updateToggle() {
             toggle.textContent = paused ? 'Lanjutkan slideshow' : 'Jeda slideshow';
+            toggle.setAttribute('aria-pressed', String(paused));
             scheduleRotation();
         }
 
         toggle.addEventListener('click', () => {
             paused = !paused;
+            try {
+                window.localStorage.setItem(pauseKey, String(paused));
+            } catch {
+                // Tombol jeda tetap berfungsi tanpa penyimpanan browser.
+            }
             updateToggle();
         });
 
@@ -156,12 +170,44 @@ document.addEventListener('DOMContentLoaded', () => {
         const latestRecords = recordsRows[recordsRows.length - 1];
         activity.querySelector('[data-hits]').textContent = traffic ? number.format(traffic.rollingHits) : '—';
         activity.querySelector('[data-peak]').textContent = traffic ? number.format(peak) : '—';
-        const peakRow = trafficRows.find(row => row.hits === peak && peak > 0);
-        const sources = Object.entries(peakRow?.sources ?? {}).sort((left, right) => right[1] - left[1]);
-        const peakSources = activity.querySelector('[data-peak-sources]');
-        peakSources.textContent = peakRow
-            ? `Sumber pada puncak ${sampleTime.format(peakRow.time)} · ${sources.length ? sources.map(([source, hits]) => `${source === 'Unknown' ? 'Sumber belum tercatat' : source.replace(':', ' ')} ${number.format(hits)} hit`).join(' · ') : 'Rincian sumber belum tercatat pada log lama.'}`
-            : '';
+        const resourceHits = new Map();
+        let unknownHits = 0;
+        for (const row of trafficRows.slice(-1)) {
+            let identified = 0;
+            for (const [source, hits] of Object.entries(row.sources ?? {})) {
+                if (!source.includes(':') || source === 'Unknown') continue;
+                const [method, type, contents] = source.split(':');
+                const resource = `${method} ${type}${type === 'Bundle' ? ` (${contents ? contents.split('+').join(' + ') : 'isi belum tercatat'})` : ''}`;
+                resourceHits.set(resource, (resourceHits.get(resource) ?? 0) + hits);
+                identified += hits;
+            }
+            unknownHits += row.hits - identified;
+        }
+        const ranking = [...resourceHits].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]));
+        const largest = ranking[0]?.[1] ?? 1;
+        dashboard.querySelector('[data-hit-ranking]').replaceChildren(...ranking.map(([resource, hits]) => {
+            const row = document.createElement('div');
+            row.className = 'satusehat-hit-row';
+            row.setAttribute('role', 'listitem');
+            row.setAttribute('aria-label', `${resource}, ${number.format(hits)} hit`);
+            const label = document.createElement('span');
+            label.textContent = resource;
+            const track = document.createElement('span');
+            track.className = 'satusehat-hit-track';
+            const bar = document.createElement('span');
+            bar.style.width = `${hits / largest * 100}%`;
+            track.append(bar);
+            const count = document.createElement('strong');
+            count.textContent = number.format(hits);
+            row.append(label, track, count);
+            return row;
+        }));
+        const rankingStatus = dashboard.querySelector('[data-hit-ranking-status]');
+        dashboard.querySelector('[data-hit-ranking-time]').textContent = latestTraffic
+            ? `Menit berjalan ${sampleTime.format(latestTraffic.time)} WIB · diperbarui setiap 15 detik` : 'Menunggu data menit berjalan';
+        rankingStatus.textContent = unknownHits > 0 ? `${number.format(unknownHits)} hit belum memiliki rincian resource pada log lama.`
+            : !traffic ? 'Data hit belum tersedia.' : ranking.length === 0 ? 'Belum ada hit resource tercatat.' : '';
+        rankingStatus.hidden = rankingStatus.textContent === '';
         activity.querySelector('[data-rate-count]').textContent = traffic ? `${number.format(fhir429)} / ${number.format(oauth429)}` : '—';
         activity.querySelector('[data-records]').textContent = hasRecords ? number.format(latestRecords.records) : '—';
 

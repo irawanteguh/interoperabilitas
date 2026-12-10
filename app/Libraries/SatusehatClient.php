@@ -197,6 +197,19 @@ class SatusehatClient
             $relative = substr($url, strlen(rtrim($this->config->fhirBaseUrl, '/')));
             $resource = explode('/', trim($relative, '/'))[0];
             $source = $oauth ? 'OAuth' : ($url === $this->config->bundleUrl ? 'Bundle' : $resource);
+            if ($source === 'Bundle' && isset($options['body'])) {
+                $payload = json_decode($options['body'], true);
+                $types = [];
+                foreach ($payload['entry'] ?? [] as $entry) {
+                    $type = $entry['resource']['resourceType'] ?? '';
+                    if (is_string($type) && preg_match('/\A[A-Za-z]+\z/', $type)) {
+                        $types[$type] = true;
+                    }
+                }
+                if ($types !== []) {
+                    $source .= ':' . implode('+', array_keys($types));
+                }
+            }
             SatusehatRequestMetrics::record($this->environment, $startedAt, $oauth, $status, $method . ':' . $source);
         }
     }

@@ -25,7 +25,7 @@ class SatusehatRequestMetrics
     public static function record(string $environment, int $startedAt, bool $oauth, int $status, string $source = 'Unknown'): void
     {
         $file = self::path($environment, $startedAt);
-        $source = preg_match('/\A[A-Za-z]+:[A-Za-z]+\z/', $source) ? $source : 'Unknown';
+        $source = preg_match('/\A[A-Za-z]+:[A-Za-z]+(?::[A-Za-z]+(?:\+[A-Za-z]+)*)?\z/', $source) ? $source : 'Unknown';
         $line = sprintf("%d %d %d %s\n", $startedAt, $oauth, $status, $source);
         $stream = @fopen($file, 'c+b');
         if ($stream === false) {
@@ -75,7 +75,7 @@ class SatusehatRequestMetrics
             }
 
             while (($line = fgets($file)) !== false) {
-                if (! preg_match('/\A(\d+) ([01]) (\d+)(?: ([A-Za-z:]+))?\s*\z/', $line, $parts)) {
+                if (! preg_match('/\A(\d+) ([01]) (\d+)(?: ([A-Za-z:+]+))?\s*\z/', $line, $parts)) {
                     $available = false;
                     continue;
                 }

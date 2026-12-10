@@ -26,29 +26,6 @@ $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' =
         <p class="mt-0 mb-0" role="status" data-fullscreen-status hidden></p>
     </header>
     <noscript><p>Aktifkan JavaScript untuk menampilkan grafik.</p></noscript>
-    <section class="satusehat-activity" aria-labelledby="satusehat-activity-title" data-activity>
-        <div class="satusehat-activity-header">
-            <div>
-                <h2 id="satusehat-activity-title">Aktivitas per menit</h2>
-                <p>30 menit terakhir · WIB</p>
-            </div>
-            <span class="satusehat-rate-status" data-rate-status role="status">Memuat trafik</span>
-        </div>
-        <dl class="satusehat-metrics">
-            <div><dt>Hit FHIR · 60 detik terakhir</dt><dd data-hits>—</dd></div>
-            <div><dt>Puncak hit per menit</dt><dd data-peak>—</dd></div>
-            <div><dt>HTTP 429 · FHIR / OAuth</dt><dd data-rate-count>—</dd></div>
-            <div><dt>Baris log · menit terbaru</dt><dd data-records>—</dd></div>
-        </dl>
-        <p class="mb-3" data-peak-sources role="status"></p>
-        <div class="satusehat-activity-legend">
-            <span class="satusehat-key is-hits">Hit FHIR</span>
-            <span class="satusehat-key is-records">Baris log Oracle</span>
-            <span class="satusehat-key is-limit">Ambang pantau 200 hit/menit</span>
-        </div>
-        <div class="satusehat-activity-plot" data-activity-plot role="list" aria-label="Hit FHIR dan jumlah log per menit"></div>
-        <p class="satusehat-activity-note" data-activity-note role="status">Memuat riwayat aktivitas.</p>
-    </section>
     <div class="satusehat-resources-heading">
         <div>
             <h2>Rekap resource</h2>
@@ -58,7 +35,7 @@ $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' =
         <nav class="d-flex flex-wrap align-items-center justify-content-end gap-2" aria-label="Navigasi slide grafik" data-slide-navigation hidden>
             <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-toggle aria-controls="satusehat-slides">Jeda slideshow</button>
             <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-step="-1" aria-controls="satusehat-slides" disabled>Sebelumnya</button>
-            <span class="satusehat-slide-position px-2" data-slide-position role="status">1 / <?= count($slides) ?></span>
+            <span class="satusehat-slide-position px-2" data-slide-position role="status">1 / <?= count($slides) + 1 ?></span>
             <button type="button" class="satusehat-slide-button btn btn-sm" data-slide-step="1" aria-controls="satusehat-slides">Berikutnya</button>
         </nav>
     <?php } ?>
@@ -89,6 +66,40 @@ $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' =
                 </div>
             </section>
         <?php } ?>
+        <section class="satusehat-traffic-slide" aria-label="Aktivitas dan hit resource" data-slide hidden>
+    <section class="satusehat-activity" aria-labelledby="satusehat-activity-title" data-activity>
+        <div class="satusehat-activity-header">
+            <div>
+                <h2 id="satusehat-activity-title">Aktivitas per menit</h2>
+                <p>30 menit terakhir · WIB</p>
+            </div>
+            <span class="satusehat-rate-status" data-rate-status role="status">Memuat trafik</span>
+        </div>
+        <dl class="satusehat-metrics">
+            <div><dt>Hit FHIR · 60 detik terakhir</dt><dd data-hits>—</dd></div>
+            <div><dt>Puncak hit per menit</dt><dd data-peak>—</dd></div>
+            <div><dt>HTTP 429 · FHIR / OAuth</dt><dd data-rate-count>—</dd></div>
+            <div><dt>Baris log · menit terbaru</dt><dd data-records>—</dd></div>
+        </dl>
+        <div class="satusehat-activity-legend">
+            <span class="satusehat-key is-hits">Hit FHIR</span>
+            <span class="satusehat-key is-records">Baris log Oracle</span>
+            <span class="satusehat-key is-limit">Ambang pantau 200 hit/menit</span>
+        </div>
+        <div class="satusehat-activity-plot" data-activity-plot role="list" aria-label="Hit FHIR dan jumlah log per menit"></div>
+        <p class="satusehat-activity-note" data-activity-note role="status">Memuat riwayat aktivitas.</p>
+    </section>
+            <section class="satusehat-card card satusehat-hit-slide" aria-labelledby="hit-ranking-title">
+                <div class="satusehat-card-heading">
+                    <h3 class="satusehat-card-title" id="hit-ranking-title">Hit per resource per menit</h3>
+                    <p class="mb-0 mt-2" data-hit-ranking-time>Menunggu data menit berjalan</p>
+                </div>
+                <div class="card-body satusehat-hit-ranking">
+                    <div data-hit-ranking role="list" aria-label="Jumlah hit per resource"></div>
+                    <p data-hit-ranking-status role="status"></p>
+                </div>
+            </section>
+        </section>
     </div>
 </main>
 <script defer src="<?= esc($assetUrl('assets/plugins/amcharts_5.21.2/xy.js'), 'attr') ?>"></script>
