@@ -196,7 +196,7 @@ class ServiceRequestModel extends Model
                         AND E.IDENTIFIER = B.TRANS_CO || '-' || B.TEST_ID
                         AND E.AKTIF = '1'
                         AND E.JENIS = '2'
-                        AND E.ENVIRONMENT = ?
+                        AND E.ENVIRONMENT = A.ENVIRONMENT
                 )
 
             ORDER BY B.CREATED_DATE DESC, B.TRANS_CO ASC, B.TEST_ID ASC

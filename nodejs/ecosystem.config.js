@@ -163,5 +163,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-clinicalimpression-rj',
+            cwd: __dirname,
+            script: './clinicalimpression_rj.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };

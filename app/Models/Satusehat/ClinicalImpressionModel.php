@@ -38,7 +38,7 @@ class ClinicalImpressionModel extends Model
                         AND C.PASIEN_ID = A.PASIEN_ID
                         AND C.EPISODE_ID = A.EPISODE_ID
                         AND C.ENCOUNTER_ID = A.RESOURCE_ID
-                        AND C.JENIS = A.JENIS
+                        AND C.JENIS = '1'
                         AND C.ENVIRONMENT = A.ENVIRONMENT
                         AND C.STATUS = 'Success'
                 )
