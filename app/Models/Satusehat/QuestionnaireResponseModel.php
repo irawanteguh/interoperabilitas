@@ -51,7 +51,7 @@ class QuestionnaireResponseModel extends Model
                             AND L.PASIEN_ID = A.PASIEN_ID
                             AND L.EPISODE_ID = A.EPISODE_ID
                             AND L.ENCOUNTER_ID = A.RESOURCE_ID
-                            AND L.JENIS = A.JENIS
+                            AND L.JENIS = '1'
                             AND L.ENVIRONMENT = A.ENVIRONMENT
                             AND L.IDENTIFIER = 'Q0014-' || A.EPISODE_ID
                             AND L.STATUS = 'Success'

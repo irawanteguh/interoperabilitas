@@ -156,5 +156,12 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        {
+            name: 'interoperabilitas-questionnaireresponse-malnutrisi-rj',
+            cwd: __dirname,
+            script: './questionnaireresponse_malnutrisi_rj.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
     ],
 };
