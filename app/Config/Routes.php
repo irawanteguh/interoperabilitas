@@ -11,6 +11,7 @@ $routes->get('monitoring/satusehat', '\App\Modules\Monitoring\Controllers\Satuse
 $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
     $routes->post('eoc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
     $routes->post('procedurerad', 'Restapi\Satusehat\Procedure\PostProcedure::ProcedureRAD');
+    $routes->post('imagingstudyrad', 'Restapi\Satusehat\ImagingStudy\PostImagingStudy::ImagingStudyRAD');
     $routes->post('diagnosticreportrad', 'Restapi\Satusehat\DiagnosticReport\PostDiagnosticReport::DiagnosticReportRAD');
     $routes->post('observationrad', 'Restapi\Satusehat\Observation\PostObservation::ObservationRAD');
     $routes->post('observation_recovery', 'Restapi\Satusehat\Recovery\PostObservationRecovery::recover');

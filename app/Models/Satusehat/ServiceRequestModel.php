@@ -93,6 +93,7 @@ class ServiceRequestModel extends Model
                 AND A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
                 AND A.ENVIRONMENT = ?
+                AND A.EPISODE_ID='126113389781'
                 AND A.RESOURCE_ID IS NOT NULL
             AND EXISTS (
                 SELECT 1

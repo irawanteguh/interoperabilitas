@@ -157,6 +157,13 @@ module.exports = {
             instances: 1,
         },
         {
+            name: 'interoperabilitas-imagingstudy-rad',
+            cwd: __dirname,
+            script: './imagingstudy_rad.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-diagnosticreport-rad',
             cwd: __dirname,
             script: './diagnosticreport_rad.js',

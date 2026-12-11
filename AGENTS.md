@@ -326,6 +326,8 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 
 ### Penyimpanan log resource
 
+- Pada tabel log ImagingStudy (`SR01_SATUSEHAT_TRANS_IMAGINGSTUDY`), gunakan `JENIS = '1'` untuk `ImagingStudyRAD`. Identifier menggunakan accession number `SR01_WORKLIST_RAD_DT.TRANS_RAD`. Modality berasal dari `SR01_SATUSEHAT_MAPPING_RAD.MODALITY_CODE`.
+
 - Gunakan `JENIS = '6'` untuk Observation `RJ_TTV_SUHU`, baik pada filter log model maupun penyimpanan log.
 
 - Tetapkan `JENIS` sebagai nomor urut pembeda fungsi pengiriman dalam masing-masing tabel log resource. Setiap fungsi layanan pada resource yang sama memiliki nilai `JENIS` yang berbeda agar asal data dapat ditelusuri. Untuk fungsi baru, gunakan nomor berikutnya setelah nilai terbesar yang sudah dialokasikan pada tabel log resource tersebut dan catat pemetaan fungsi ke `JENIS` dalam aturan ini. Pertahankan pemetaan yang sudah digunakan oleh data lama. Gunakan nilai yang konsisten pada filter deduplikasi model, penyimpanan log, dan penelusuran hasil. Nilai `JENIS` resource upstream mengikuti pemetaan resource upstream tersebut, sedangkan nilai log resource yang sedang dikirim mengikuti fungsi pengirimannya.

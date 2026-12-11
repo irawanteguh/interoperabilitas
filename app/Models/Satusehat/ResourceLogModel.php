@@ -17,6 +17,7 @@ class ResourceLogModel extends Model
         'MedicationRequest'     => 'SR01_SATUSEHAT_TRANS_MEDICATIONREQ',
         'MedicationDispense'    => 'SR01_SATUSEHAT_TRANS_MEDICATIONDISP',
         'Procedure'             => 'SR01_SATUSEHAT_TRANS_PROCEDURE',
+        'ImagingStudy' => 'SR01_SATUSEHAT_TRANS_IMAGINGSTUDY',
         'DiagnosticReport'      => 'SR01_SATUSEHAT_TRANS_DIAGNOSTICREPORT',
         'Observation'           => 'SR01_SATUSEHAT_TRANS_OBSERVATION',
         'Composition'           => 'SR01_SATUSEHAT_TRANS_COMPOSITION',
@@ -98,7 +99,7 @@ class ResourceLogModel extends Model
                 $logs[$logIndex]['NAME']   = $resource['subject']['display'] ?? null;
             }
 
-            if ($type === 'Medication') {
+            if (in_array($type, ['Medication', 'ImagingStudy'], true)) {
                 $logIndex    = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
                 $encounterId = $patient->ENCOUNTER_ID ?? null;

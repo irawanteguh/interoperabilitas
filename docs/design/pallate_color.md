@@ -1,6 +1,6 @@
-# Palet Warna Antarmuka Infinite
+# Palet Warna Antarmuka Interoperabilitas
 
-Palet ini mengikuti bagian **Warna** pada halaman Testing Page di Infinite (`app/Modules/Developer/Views/v_testingpage.php`).
+Dokumen ini menjadi acuan palet warna antarmuka proyek `interoperabilitas`. Seluruh path dalam panduan antarmuka mengacu pada root proyek `interoperabilitas/`.
 
 | Nama | Warna | Penggunaan |
 | --- | --- | --- |
