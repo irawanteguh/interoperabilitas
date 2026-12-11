@@ -19,6 +19,8 @@ class MedicationModel extends Model
                 P.NAME AS POANAME,
                 A.POLI_ID,
                 A.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 TO_CHAR(
                     MAX(COALESCE(B.CREATED_DATE, B.LAST_UPDATED_DATE)) - INTERVAL '7' HOUR,

@@ -14,6 +14,8 @@ class SpecimenModel extends Model
                 S.PASIEN_ID,
                 S.EPISODE_ID,
                 S.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 S.RESOURCE_ID AS SERVICE_REQUEST_ID,
                 S.IDENTIFIER,

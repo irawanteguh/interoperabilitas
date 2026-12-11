@@ -54,23 +54,13 @@ class PostCarePlan extends BaseController
             $result['upstream_status'] = null;
 
             $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
-            $encounterResponse = $this->satusehatClient->get($encounterReference);
-            $encounterStatus = $encounterResponse->getStatusCode();
-
-            if ($encounterStatus === 429) {
-                $this->setRateLimitResult($encounterResponse, $result);
-                $batchResults[] = $result;
-                break;
-            }
-
-            $encounter = json_decode($encounterResponse->getBody());
-            $subject = $encounter->subject->reference ?? '';
+            $subject = 'Patient/' . ($listdata->IHS_ID ?? '');
             $author = $encounter->participant[0]->individual->reference ?? '';
 
-            if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject) || ! is_string($author) || ! preg_match('~^Practitioner/[A-Za-z0-9.-]{1,64}$~D', $author)) {
+            if (! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject) || ! is_string($author) || ! preg_match('~^Practitioner/[A-Za-z0-9.-]{1,64}$~D', $author)) {
                 $result['status']          = 'Upstream Error';
                 $result['message']         = 'Referensi pasien atau praktisi pada Encounter tidak tersedia atau tidak cocok.';
-                $result['upstream_status'] = $encounterStatus;
+                $result['upstream_status'] = null;
                 $batchResults[] = $result;
                 continue;
             }
@@ -101,7 +91,7 @@ class PostCarePlan extends BaseController
             $body['subject'] = [
                 'reference' => $subject,
             ];
-            $patientName = $encounter->subject->display ?? null;
+            $patientName = $listdata->NAME ?? null;
             if (is_string($patientName) && trim($patientName) !== '') {
                 $body['subject']['display'] = $patientName;
             }

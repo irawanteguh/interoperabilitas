@@ -11,6 +11,8 @@ class ProcedureModel extends Model
         $query = <<<'SQL'
             SELECT
                 -- Encounter
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 A.DOKTER_ID,
                 A.PASIEN_ID,

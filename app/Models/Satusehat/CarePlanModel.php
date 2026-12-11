@@ -14,6 +14,8 @@ class CarePlanModel extends Model
                 A.PASIEN_ID,
                 A.EPISODE_ID,
                 A.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 MAX(A.CREATED_DATE) AS CREATED_DATE,
                 LISTAGG(DISTINCT TRIM(B.P), CHR(10) || CHR(10))

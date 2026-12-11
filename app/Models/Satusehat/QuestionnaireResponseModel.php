@@ -14,6 +14,8 @@ class QuestionnaireResponseModel extends Model
                 A.PASIEN_ID,
                 A.EPISODE_ID,
                 A.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 B.MASALAH_NUTRISI,
                 C.IHS_ID AS PRACTITIONER_ID,

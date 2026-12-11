@@ -15,6 +15,8 @@ class DiagnosticReportModel extends Model
                 B.EPISODE_ID,
                 B.TRANS_CO,
                 B.TEST_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 S.RESOURCE_ID AS SERVICE_REQUEST_ID,
                 O.RESOURCE_ID AS OBSERVATION_ID,

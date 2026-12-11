@@ -64,7 +64,7 @@ class PostClinicalImpression extends BaseController
             }
 
             $encounter = json_decode($encounterResponse->getBody());
-            $subject = $encounter->subject->reference ?? '';
+            $subject = 'Patient/' . ($listdata->IHS_ID ?? '');
             $assessor = $encounter->participant[0]->individual->reference ?? '';
 
             if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject) || ! is_string($assessor) || ! preg_match('~^Practitioner/[A-Za-z0-9.-]{1,64}$~D', $assessor)) {
@@ -97,7 +97,7 @@ class PostClinicalImpression extends BaseController
             $body['subject'] = [
                 'reference' => $subject,
             ];
-            $patientName = $encounter->subject->display ?? null;
+            $patientName = $listdata->NAME ?? null;
             if (is_string($patientName) && trim($patientName) !== '') {
                 $body['subject']['display'] = $patientName;
             }

@@ -18,6 +18,8 @@ class MedicationRequestModel extends Model
                 RX.OBAT_ID,
                 RX.CATATAN,
                 U.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 M.RESOURCE_ID AS MEDICATION_ID,
                 M.IDENTIFIER,

@@ -69,22 +69,12 @@ class PostImmunization extends BaseController
 
 
             $encounterReference = 'Encounter/' . $listdata->ENCOUNTER_ID;
-            $encounterResponse = $this->satusehatClient->get($encounterReference);
-            $encounterStatus = $encounterResponse->getStatusCode();
+            $subject = 'Patient/' . ($listdata->IHS_ID ?? '');
 
-            if ($encounterStatus === 429) {
-                $this->setRateLimitResult($encounterResponse, $result);
-                $batchResults[] = $result;
-                break;
-            }
-
-            $encounter = json_decode($encounterResponse->getBody());
-            $subject = $encounter->subject->reference ?? '';
-
-            if ($encounterStatus !== 200 || ($encounter->resourceType ?? null) !== 'Encounter' || ($encounter->id ?? null) !== $listdata->ENCOUNTER_ID || ! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
+            if (! is_string($subject) || ! preg_match('~^Patient/[A-Za-z0-9.-]{1,64}$~D', $subject)) {
                 $result['status']          = 'Upstream Error';
-                $result['message']         = 'Referensi pasien pada Encounter tidak tersedia atau tidak cocok.';
-                $result['upstream_status'] = $encounterStatus;
+                $result['message']         = 'IHS_ID pasien pada log Encounter kosong atau tidak valid.';
+                $result['upstream_status'] = null;
                 $batchResults[] = $result;
                 continue;
             }

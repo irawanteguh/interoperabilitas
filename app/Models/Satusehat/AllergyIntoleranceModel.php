@@ -14,6 +14,8 @@ class AllergyIntoleranceModel extends Model
                 A.PASIEN_ID,
                 A.EPISODE_ID,
                 A.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 U.IHS_ID AS PRACTITIONER_ID
             FROM SR01_SATUSEHAT_TRANS_ENCOUNTER A

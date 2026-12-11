@@ -68,7 +68,7 @@ class PostComposition extends BaseController
             }
 
             $encounter    = json_decode($encounterResponse->getBody());
-            $subject      = $encounter->subject->reference ?? '';
+            $subject = 'Patient/' . ($listdata->IHS_ID ?? '');
             $author       = $encounter->participant[0]->individual->reference ?? '';
             $periodEnd    = $encounter->period->end ?? null;
             $endTimestamp = is_string($periodEnd) ? strtotime($periodEnd) : false;

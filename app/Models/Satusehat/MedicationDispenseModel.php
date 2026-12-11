@@ -14,6 +14,8 @@ class MedicationDispenseModel extends Model
                 H.PASIEN_ID,
                 H.EPISODE_ID,
                 R.DOKTER_ID,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 H.TRANS_VALID_ID,
                 I.OBAT_ID,

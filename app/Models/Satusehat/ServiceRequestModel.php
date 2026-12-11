@@ -22,6 +22,8 @@ class ServiceRequestModel extends Model
                 ) AS TGLORDER,
 
                 -- Encounter
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 A.POLI_ID,
                 A.DOKTER_ID,
@@ -136,6 +138,8 @@ class ServiceRequestModel extends Model
                     B.CREATED_DATE - INTERVAL '7' HOUR,
                     'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'
                 ) AS TGLORDER,
+                A.IHS_ID,
+                A.NAME,
                 A.RESOURCE_ID AS ENCOUNTER_ID,
                 A.POLI_ID,
                 A.DOKTER_ID,
