@@ -278,6 +278,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const textColor = theme.getPropertyValue('--monitor-text').trim();
     const warningColor = theme.getPropertyValue('--monitor-warning-text').trim();
     const seriesByResource = {
+        ImagingStudy: [
+            { name: 'Radiologi', jenis: '1', color: chartColor },
+        ],
         Encounter: [
             { name: 'IGD', jenis: '2', color: warningColor, axis: 'IGD' },
             { name: 'Rawat Jalan', jenis: '1', color: chartColor, axis: 'RJ' },

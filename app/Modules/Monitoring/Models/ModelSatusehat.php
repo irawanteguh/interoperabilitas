@@ -17,6 +17,7 @@ class ModelSatusehat
         'Condition' => ResourceLogModel::TABLES['Condition'],
         'Observation' => ResourceLogModel::TABLES['Observation'],
         'ServiceRequest' => ResourceLogModel::TABLES['ServiceRequest'],
+        'ImagingStudy' => ResourceLogModel::TABLES['ImagingStudy'],
         'Procedure' => ResourceLogModel::TABLES['Procedure'],
     ] + ResourceLogModel::TABLES + [
         'EpisodeOfCare' => 'SR01_SATUSEHAT_EOC',
