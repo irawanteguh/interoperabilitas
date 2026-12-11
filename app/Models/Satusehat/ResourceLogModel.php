@@ -30,9 +30,9 @@ class ResourceLogModel extends Model
     {
         $entries = [(object) ['response' => (object) [
             'resourceType' => $resource->resourceType ?? null,
-            'resourceID' => $resource->id ?? null,
-            'status' => $status,
-            'etag' => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"' : null,
+            'resourceID'   => $resource->id ?? null,
+            'status'       => $status,
+            'etag'         => isset($resource->meta->versionId) ? 'W/"' . $resource->meta->versionId . '"': null,
             'lastModified' => $resource->meta->lastUpdated ?? null,
         ]]];
 
@@ -91,10 +91,18 @@ class ResourceLogModel extends Model
                 'CREATED_BY'    => 'INTEROPERABILITAS',
             ];
 
+            if ($type === 'Encounter') {
+                $logIndex                  = count($logs) - 1;
+                $subjectReference          = $resource['subject']['reference'] ?? '';
+                $logs[$logIndex]['IHS_ID'] = preg_match('~\APatient/([A-Za-z0-9.-]{1,64})\z~', $subjectReference, $subjectMatches) ? $subjectMatches[1]: null;
+                $logs[$logIndex]['NAME']   = $resource['subject']['display'] ?? null;
+            }
+
             if ($type === 'Medication') {
-                $logIndex = count($logs) - 1;
+                $logIndex    = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
                 $encounterId = $patient->ENCOUNTER_ID ?? null;
+
                 if (! is_string($encounterId) || ! preg_match('~\A[A-Za-z0-9.-]{1,64}\z~', $encounterId)) {
                     return false;
                 }
@@ -105,16 +113,21 @@ class ResourceLogModel extends Model
             if (in_array($type, ['ServiceRequest', 'Specimen', 'Procedure', 'DiagnosticReport', 'Observation', 'Composition', 'CarePlan', 'NutritionOrder', 'ClinicalImpression', 'QuestionnaireResponse', 'Immunization', 'AllergyIntolerance', 'MedicationRequest', 'MedicationDispense'], true)) {
                 $logIndex = count($logs) - 1;
                 unset($logs[$logIndex]['LOCATION']);
+
                 if ($type === 'DiagnosticReport') {
                     $logs[$logIndex]['LAYAN_ID'] = $patient->TEST_ID ?? null;
                 }
+
                 $reference = $type === 'Specimen' ? 'Encounter/' . ($patient->ENCOUNTER_ID ?? '') : ($resource['encounter']['reference'] ?? '');
+
                 if ($type === 'MedicationDispense') {
                     $reference = $resource['context']['reference'] ?? '';
                 }
+
                 if (!preg_match('~\AEncounter/([A-Za-z0-9.-]{1,64})\z~', $reference, $matches)) {
                     return false;
                 }
+                
                 $logs[$logIndex]['ENCOUNTER_ID'] = $matches[1];
                 $encounterId = $matches[1];
             }
