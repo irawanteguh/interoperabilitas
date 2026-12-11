@@ -1,25 +1,65 @@
 # Standar hasil pemrosesan
 
-**Peta struktur proyek**
+## Peta struktur proyek
 
 ```text
 interoperabilitas/
 ├── app/
-│   ├── Config/Routes.php
-│   ├── Modules/Monitoring/                  # Modular HMVC
-│   │   ├── Controllers/Satusehat.php
-│   │   ├── Models/ModelSatusehat.php
-│   │   └── Views/v_Satusehat.php
-│   ├── Controllers/Restapi/Satusehat/      # Controller REST API
-│   ├── Models/Satusehat/                   # Model REST API
-│   └── Libraries/SatusehatResourceRecovery.php
-├── public/assets/
-│   ├── js/monitoring/dashboard.js          # JavaScript modul Monitoring
-│   └── collection/                         # Koleksi Postman SATUSEHAT
-├── nodejs/                                 # Runner REST API
-└── docs/design/
-    └── pallate_color.md                    # Palet warna antarmuka
+│   ├── Config/Routes.php                       # Registrasi rute halaman dan REST API
+│   ├── Modules/                                # Controller, model, dan view HMVC
+│   │   ├── Landingpage/
+│   │   │   ├── Controllers/Landingpage.php     # Halaman utama
+│   │   │   └── Views/v_Landingpage.php          # Konten dan navigasi beranda
+│   │   ├── Auth/
+│   │   │   ├── Controllers/Auth.php            # Menampilkan halaman login
+│   │   │   ├── Models/ModelAuth.php            # Query baca kredensial dan data sesi
+│   │   │   └── Views/v_Auth.php                 # Konten formulir login
+│   │   └── Monitoring/
+│   │       ├── Controllers/Satusehat.php        # Dashboard dan respons data monitoring
+│   │       ├── Models/ModelSatusehat.php         # Query baca log SATUSEHAT
+│   │       └── Views/v_Satusehat.php             # Tampilan dashboard
+│   ├── Views/template/
+│   │   ├── dashboard-light-blank.php            # Layout halaman login
+│   │   ├── dashboard-light-aside.php            # Layout dashboard dengan menu sidebar
+│   │   ├── aside.php                           # Sidebar, status menu aktif, dan tombol ringkas
+│   │   ├── header.php                          # Navigasi header dan identitas akun
+│   │   ├── head.php                            # Metadata, favicon, dan stylesheet
+│   │   ├── script.php                          # JavaScript bersama
+│   │   └── footer.php                          # Partial footer untuk layout yang menyertakannya
+│   ├── Controllers/Restapi/Satusehat/           # Endpoint integrasi per resource FHIR
+│   ├── Models/Satusehat/                        # Query batch dan model pendukung integrasi
+│   ├── Models/Modelrouting.php                  # Katalog menu berdasarkan akses pengguna
+│   └── Libraries/SatusehatResourceRecovery.php # Pencarian resource saat pemulihan duplikat
+├── public/                                     # Direktori yang dilayani web server
+│   ├── index.php                               # Front controller CodeIgniter
+│   ├── rsudpm.png                              # Favicon aplikasi
+│   └── assets/
+│       ├── css/
+│       │   ├── landingpage/landingpage.css      # Tampilan beranda
+│       │   ├── auth/login.css                   # Tampilan rute auth/login
+│       │   ├── monitoring/dashboard.css        # Tampilan dashboard
+│       │   └── root/geometric-banner.css        # Gaya banner bersama dari template
+│       ├── js/monitoring/dashboard.js           # Interaksi dashboard
+│       └── collection/                         # Contoh request dan respons di Postman
+├── nodejs/                                     # Runner REST API dan konfigurasi PM2
+├── tests/                                      # Pengujian aplikasi
+└── docs/design/pallate_color.md                 # Palet warna antarmuka
 ```
+
+### Rute utama
+
+| Metode dan rute | Controller | Keterangan |
+| --- | --- | --- |
+| `GET /` | `Landingpage::index` | Menampilkan beranda dan tautan ke login serta monitoring. |
+| `GET /auth/login` | `Auth::login` | Menampilkan formulir login. |
+| `POST /auth/login` | `Auth::authenticate` | Memeriksa kredensial dengan `ModelAuth` dan membuat sesi pengguna. |
+| `GET /monitoring/satusehat` | `Satusehat::index` | Menampilkan dashboard atau respons data sesuai parameter `format`. |
+| `GET /developer/modules` | `Modules::index` | Menampilkan struktur katalog modul SATUSEHAT bagi pengguna yang sudah masuk. |
+| `POST /restapi/satusehat/<endpoint>` | Controller di `app/Controllers/Restapi/Satusehat/` | Menjalankan operasi integrasi SATUSEHAT dengan filter `satusehatToken`. |
+
+Daftarkan rute di `app/Config/Routes.php`. Path pada tabel relatif terhadap URL aplikasi. Saat XAMPP memasang aplikasi di `/interoperabilitas`, arahkan pemetaan web server ke folder `public/`.
+
+## Aturan umum
 
 Aturan umum berikut berlaku untuk Modular HMVC dan REST API.
 
@@ -39,23 +79,57 @@ Aturan umum berikut berlaku untuk Modular HMVC dan REST API.
 
 ## Modular HMVC
 
-Bagian ini berlaku untuk modul di `app/Modules/` dan JavaScript antarmukanya.
+Bagian ini berlaku untuk controller, model, view, dan aset antarmuka modul di `app/Modules/`.
 
-### Lokasi JavaScript antarmuka modul
+### Struktur, rute, dan tanggung jawab
 
-- Simpan JavaScript antarmuka untuk modul di `public/assets/js/<modul>/<controller>.js`. Gunakan nama folder modul dan nama kelas controller dalam huruf kecil. Contoh untuk controller `PengirimanLog` pada modul `Monitoring` adalah `public/assets/js/monitoring/pengirimanlog.js`.
-- Jika pengguna menetapkan nama file, gunakan nama tersebut di folder modul. Untuk dashboard modul `Monitoring`, gunakan `public/assets/js/monitoring/dashboard.js`.
-- Muat file JavaScript dari view terkait menggunakan `<script src="...">`. Simpan logika JavaScript halaman di file tersebut.
+- Simpan controller di `app/Modules/<Modul>/Controllers/<Controller>.php`. Samakan nama file dan nama kelas. Gunakan namespace `App\Modules\<Modul>\Controllers` dan daftarkan metode HTTP serta target controller di `app/Config/Routes.php`.
+- Controller membaca parameter request, memanggil model bila membutuhkan data, menyiapkan data view, dan mengembalikan respons. Tempatkan query modul di model pasangannya. View menampilkan data yang diterima dan menyimpan markup halaman.
+- Gunakan nama kelas controller dengan kapitalisasi yang sama untuk view utama `Views/v_<Controller>.php` dan model utama `Models/Model<Controller>.php`. Contohnya `Satusehat`, `v_Satusehat.php`, dan `ModelSatusehat.php`. Tambahkan model saat modul membutuhkan akses data. Sesuaikan namespace, impor, rute, dan pemanggilan view yang terdampak saat mengganti nama.
 
-### Penamaan view dan model modul
+### Kontrak data view dan layout
 
-- Untuk fitur di `app/Modules/<modul>/`, gunakan nama kelas controller dengan kapitalisasi yang sama sebagai dasar penamaan view dan model utama.
-- Simpan view utama sebagai `Views/v_<Controller>.php`. Contoh untuk controller `Satusehat` adalah `Views/v_Satusehat.php`.
-- Simpan model utama sebagai `Models/Model<Controller>.php` dan samakan nama kelas dengan nama file. Contoh untuk controller `Satusehat` adalah `Models/ModelSatusehat.php` dengan kelas `ModelSatusehat`.
-- Sesuaikan impor kelas model dan pemanggilan view di controller saat mengganti nama file.
-- Di awal setiap view modul, deklarasikan setiap variabel yang dikirim controller dengan PHPDoc `@var` sesuai tipe datanya. Contoh `/** @var string $environment */` dan `/** @var array<string, string> $tables */`.
+- Di awal setiap view modul dan layout bersama, deklarasikan variabel yang diterima dari controller atau pemanggil view dengan PHPDoc `@var` sesuai tipe datanya. Contoh `/** @var string $environment */` dan `/** @var array<string, string> $tables */`.
+- Jika layout dapat dirender tanpa salah satu variabel, inisialisasi nilai cadangannya sebelum dipakai. Contohnya, deklarasikan `$contents` sebagai `string|null` dan gunakan `$contents = $contents ?? '';` sebelum mencetak konten. Periksa diagnostik variabel tidak terdefinisi pada view dan layout yang diubah.
+- Gunakan `esc()` untuk nilai teks dan atribut HTML dengan konteks yang sesuai. Render `$contents` sebagai HTML yang dihasilkan oleh view modul, dengan nilai dinamis di dalam view sudah di-escape sesuai konteksnya.
 
-### Palet warna antarmuka
+### Layout dan partial bersama
+
+- Gunakan nama sistem **Interoperabilitas SATUSEHAT** untuk judul bawaan, metadata, label navigasi, header, footer, dan pesan antarmuka. Hapus label INFINITE dari kode yang diadaptasi. Referensi proyek lain digunakan untuk struktur dan perilaku komponen dengan identitas yang disesuaikan untuk sistem ini.
+- Area akun di header memakai partial `user.php`, dengan tombol avatar yang membuka dropdown identitas pengguna. Tampilkan nama pengguna di dalam dropdown. Ambil avatar dari `public/assets/media/avatars/<user_id>.jpg` setelah memvalidasi ID pengguna dan keberadaan file. Gunakan `blank.png` sebagai avatar cadangan.
+
+- Simpan layout dan partial lintas modul di `app/Views/template/`. Gunakan `dashboard-light-blank.php` untuk login dan `dashboard-light-aside.php` untuk dashboard dengan sidebar. Layout menyertakan `head.php` dan `script.php`. View modul yang dirender sebagai `$contents` hanya berisi markup konten halaman.
+- BaseController otomatis menyiapkan data menu pada inisialisasi request halaman dan membagikannya ke renderer menggunakan `Modelrouting` untuk membaca katalog berdasarkan ID pengguna dari sesi. `aside.php` dan `header.php` memakai daftar menu yang sama dan menandai rute aktif. Tampilkan hanya tautan katalog yang mengarah ke rute GET statis yang terdaftar. Akses endpoint mengikuti aturan autentikasi dan otorisasi rute.
+- `head.php` menangani metadata dan stylesheet, sedangkan `script.php` menangani JavaScript template. Sertakan `footer.php` dari layout yang membutuhkan footer. Gunakan identitas Interoperabilitas SATUSEHAT pada partial bersama.
+- Gunakan bahasa Indonesia pada layout dan identitas Interoperabilitas SATUSEHAT pada metadata template. Arahkan favicon ke `public/rsudpm.png`. Bentuk URL aset dari direktori front controller saat aplikasi dipasang di subdirektori dan gunakan `base_url()` sebagai nilai cadangan.
+
+### Aset bersama dan aset halaman
+
+Aturan hierarki katalog menu menggunakan kolom `PARENT`. Nilai `C` adalah judul kategori, `Y` adalah menu di bawah kategori yang membuka submenu, dan `N` adalah tautan akhir. Hubungkan anak ke induknya melalui `MODULES_HEADER_ID` dan `MODULES_ID`. Menu `N` dirender sebagai tautan tanpa pembuka submenu.
+
+- Halaman Developer → Modules menampilkan katalog baca-saja sebagai daftar bertingkat dengan urutan `URUT`, jenis menu, status, dan rute. Pertahankan induk saat pencarian menemukan anak. Aktifkan tautan hanya untuk rute GET yang terdaftar.
+
+- Simpan CSS lintas modul di `public/assets/css/root/` dan JavaScript lintas modul di `public/assets/js/root/`. Template memuat file berekstensi sesuai langsung dari folder tersebut dalam urutan nama file, sesudah pustaka bersama dan sebelum aset khusus halaman. Gunakan class komponen untuk membatasi lingkup CSS bersama.
+- Untuk halaman yang menggunakan layout bersama, ikuti pola `public/assets/css/<segmen-pertama>/<segmen-kedua>.css` dan `public/assets/js/<segmen-pertama>/<segmen-kedua>.js`. Template memvalidasi kedua segmen rute CodeIgniter dan memuat file jika tersedia. Contohnya, `auth/login` memuat `assets/css/auth/login.css`.
+- Gunakan nama file yang ditetapkan pengguna jika berbeda dari pola rute. CSS dashboard `assets/css/monitoring/dashboard.css` diteruskan melalui `pageStyles`. Skrip `assets/js/monitoring/dashboard.js` dimuat melalui tag `<script src="...">` di view Monitoring. Pilih satu cara pemuatan untuk setiap file agar tidak dimuat dua kali.
+- View mandiri seperti `v_Landingpage.php` memuat asetnya sendiri. Tempatkan CSS dan logika JavaScript halaman pada file masing-masing di `public/assets/`.
+
+### Jenis font antarmuka
+
+- Gunakan Poppins untuk seluruh antarmuka melalui stylesheet bersama di `app/Views/template/head.php` berikut.
+
+  ```html
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700" />
+  ```
+
+- Jangan menambahkan atau mengimpor jenis font lain untuk teks antarmuka. Elemen halaman, input, tombol, dan komponen modul harus mewarisi font Poppins dari template. Pada view mandiri, gunakan stylesheet Poppins yang sama.
+- Pertahankan font ikon bawaan pustaka ikon sesuai fungsi ikonnya.
+
+### Penggunaan palet warna
+
+- Gunakan [indeks panduan desain Interoperabilitas](docs/design/README.md) untuk layout, kontrol, status, filter, tabel, grafik, dan pemeriksaan UI. Gunakan `developer/component` untuk contoh komponen yang tersedia.
+
+- Gunakan [panduan kartu tabel dan daftar](docs/design/table-card.md) untuk kartu berisi data. Tempatkan judul dan deskripsi di kiri header, serta pencarian di kanan. Pada layar hingga 575 px, letakkan pencarian di bawah judul dengan lebar penuh. Gunakan kelas `app-table-card`, `app-table-heading`, `app-table-title`, `app-table-description`, dan `app-table-search` dari CSS bersama.
 
 Gunakan [palet warna antarmuka](docs/design/pallate_color.md) saat membuat atau mengubah antarmuka modul HMVC. Pertahankan pasangan warna latar dan teks untuk status kesalahan dan peringatan.
 
@@ -376,3 +450,6 @@ return $this->response->setJSON([
     'results' => $batchResults,
 ]);
 ```
+
+
+

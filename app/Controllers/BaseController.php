@@ -3,11 +3,15 @@
 namespace App\Controllers;
 
 use CodeIgniter\Controller;
+use App\Libraries\Routingsystem;
+use App\Models\Modelrouting;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Class BaseController
@@ -51,9 +55,31 @@ abstract class BaseController extends Controller
         // Do Not Edit This Line
         parent::initController($request, $response, $logger);
 
-        // Preload any models, libraries, etc, here.
+        if ($request instanceof IncomingRequest && $request->getUri()->getSegment(1) !== 'restapi') {
+            $this->prepareNavigation();
+        }
+    }
 
-        // E.g.: $this->session = \Config\Services::session();
+    protected function prepareNavigation(): void
+    {
+        $data = ['menu' => '', 'menunavbar' => '', 'accountName' => '', 'menuItems' => []];
+        $session = session();
+        $userid = $session->get('user_id');
+        if (is_string($userid) && $userid !== '') {
+            $name = $session->get('nama');
+            $data['accountName'] = is_string($name) && $name !== '' ? $name : $userid;
+            try {
+                $navigation = (new Routingsystem())->navigation((new Modelrouting())->catalog($userid));
+                $data['menu'] = $navigation['menu'];
+                $data['menunavbar'] = $navigation['menunavbar'];
+            } catch (DatabaseException | RuntimeException $exception) {
+                log_message('warning', 'Katalog menu halaman tidak dapat dimuat.');
+            }
+        } else {
+            $data['menuItems']['auth/login'] = 'Masuk';
+        }
+
+        service('renderer')->setData($data);
     }
 
     protected function setRateLimitResult(ResponseInterface $response, array &$result): void

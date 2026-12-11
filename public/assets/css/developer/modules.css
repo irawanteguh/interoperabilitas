@@ -1,0 +1,62 @@
+.developer-modules .modules-link {
+    color: #066b6e;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.developer-modules .modules-link:hover {
+    color: #234a54;
+}
+
+.developer-modules :is(.modules-error, .modules-empty) {
+    padding: .75rem 1rem;
+    border-radius: .5rem;
+}
+
+.developer-modules .modules-error {
+    color: #a63c45;
+    background: #fde9e9;
+}
+
+.developer-modules .modules-empty {
+    color: #805800;
+    background: #fff4d6;
+}
+
+.developer-modules .modules-tree {
+    display: grid;
+    gap: .55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.developer-modules .modules-tree .modules-tree {
+    margin: .55rem 0 0 .65rem;
+    padding-inline-start: clamp(.5rem, 2vw, 1.3rem);
+    border-inline-start: 1px solid #cfe4e1;
+}
+
+.developer-modules .modules-row {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .65rem .8rem;
+    border: 1px solid #dce9e7;
+    border-radius: .65rem;
+    background: #fff;
+}
+
+.developer-modules .modules-icon,
+.developer-modules .modules-status {
+    flex-shrink: 0;
+    padding: .25rem .5rem;
+    border-radius: .4rem;
+    color: #066b6e;
+    background: #eaf6f4;
+}
+
+.developer-modules .modules-order { color: #48656d; }
+.developer-modules .modules-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.developer-modules .modules-label > * { display: block; }
+.developer-modules .modules-label small { color: #48656d; }

@@ -1,0 +1,9 @@
+@media (max-width: 991.98px) {
+    .toolbar-enabled #kt_toolbar {
+        position: sticky;
+        top: 55px;
+        z-index: 99;
+        height: auto;
+        background: #fff;
+    }
+}

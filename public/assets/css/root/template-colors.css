@@ -1,0 +1,53 @@
+/* Palet bersama untuk tombol dan navigasi template. */
+:root {
+    --bs-primary: #087e82;
+    --bs-primary-rgb: 8, 126, 130;
+}
+
+.btn.btn-primary {
+    color: #fff !important;
+    background-color: #087e82 !important;
+    border-color: #087e82 !important;
+}
+
+.btn.btn-primary:is(:hover, :focus, :active, .active),
+.show > .btn.btn-primary {
+    color: #fff !important;
+    background-color: #066b6e !important;
+    border-color: #066b6e !important;
+}
+
+.btn.btn-primary:disabled,
+.btn.btn-primary.disabled {
+    opacity: .65;
+}
+
+.btn.btn-light-primary {
+    color: #087e82 !important;
+    background-color: #eaf6f4 !important;
+}
+
+.btn.btn-light-primary:is(:hover, :focus, :active, .active) {
+    color: #fff !important;
+    background-color: #066b6e !important;
+}
+
+:is(#kt_aside_menu, #kt_header) .menu-link:is(:hover, .active),
+:is(#kt_aside_menu, #kt_header) .menu-item.show > .menu-link {
+    background-color: #eaf6f4 !important;
+}
+
+:is(#kt_aside_menu, #kt_header) .menu-link:is(:hover, .active) :is(.menu-title, .menu-icon, .menu-icon i),
+:is(#kt_aside_menu, #kt_header) .menu-item.show > .menu-link :is(.menu-title, .menu-icon, .menu-icon i) {
+    color: #066b6e !important;
+}
+
+:is(#kt_aside_menu, #kt_header) .menu-link:is(:hover, .active) .bullet {
+    background-color: #087e82 !important;
+}
+
+.btn:focus-visible,
+:is(#kt_aside_menu, #kt_header) .menu-link:focus-visible {
+    outline: 2px solid #087e82;
+    outline-offset: 2px;
+}

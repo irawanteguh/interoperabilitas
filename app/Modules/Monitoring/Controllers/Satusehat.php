@@ -37,10 +37,10 @@ class Satusehat extends BaseController
             : base_url();
         $assetUrl = static fn (string $path): string => $assetRoot . $path;
 
-        return $this->response->setBody(view('template/dashboard-light-blank', [
+        return $this->response->setBody(view('template/dashboard-light-aside', [
             'documentTitle' => 'Monitoring SATUSEHAT',
             'assetUrl' => $assetUrl,
-            'pageStyles' => ['assets/css/root/geometric-banner.css', 'assets/css/monitoring/dashboard.css'],
+            'pageStyles' => ['assets/css/monitoring/dashboard.css'],
             'contents' => view('App\Modules\Monitoring\Views\v_Satusehat', compact('tables', 'environment', 'assetUrl')),
         ]));
     }
@@ -97,3 +97,5 @@ class Satusehat extends BaseController
         return $this->response->setJSON(['rows' => $rows]);
     }
 }
+
+

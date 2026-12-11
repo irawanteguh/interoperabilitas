@@ -11,10 +11,15 @@ Options -Indexes
 	Options +FollowSymlinks
 	RewriteEngine On
 
+    # Alihkan URL GET lama ke rute tanpa index.php.
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{THE_REQUEST} \s/+[^\s?]*index\.php(?:[/\s?]) [NC]
+    RewriteRule ^index\.php(?:/(.*))?$ /interoperabilitas/$1 [R=302,L]
+
 	# If you installed CodeIgniter in a subfolder, you will need to
 	# change the following line to match the subfolder you need.
 	# http://httpd.apache.org/docs/current/mod/mod_rewrite.html#rewritebase
-	# RewriteBase /
+    RewriteBase /interoperabilitas/
 
 	# Redirect Trailing Slashes...
 	RewriteCond %{REQUEST_FILENAME} !-d

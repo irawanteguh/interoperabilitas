@@ -40,7 +40,7 @@ class Filters extends BaseConfig
             // 'invalidchars',
         ],
         'after' => [
-            'toolbar',
+            'toolbar' => ['except' => ['auth/login']],
             // 'honeypot',
             // 'secureheaders',
         ],

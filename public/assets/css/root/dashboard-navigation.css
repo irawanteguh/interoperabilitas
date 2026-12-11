@@ -1,0 +1,35 @@
+.app-navigation-brand,
+.app-navigation-brand:hover,
+.app-navigation .menu-link .menu-icon i {
+    color: #234a54;
+}
+
+#kt_aside_footer .btn-primary {
+    background: #087e82;
+    border-color: #087e82;
+}
+
+#kt_aside_footer .btn-primary:hover {
+    background: #066b6e;
+    border-color: #066b6e;
+}
+
+.app-navigation .menu-link:hover,
+.app-navigation .menu-link.active {
+    background-color: #eaf6f4;
+}
+
+.app-navigation .menu-link .menu-title {
+    color: #234a54;
+}
+
+.app-navigation .menu-link.active .menu-title,
+.app-navigation .menu-link.active .menu-icon i {
+    color: #066b6e;
+}
+
+.app-navigation .menu-link:focus-visible,
+.app-navigation-brand:focus-visible {
+    outline: 2px solid #087e82;
+    outline-offset: -2px;
+}
