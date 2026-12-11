@@ -368,6 +368,14 @@ class PostEncounter extends BaseController
                         'resource' => [
                             'resourceType' => $resource->resourceType,
                             'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                            'subject' => [
+                                'reference' => $resource->subject->reference ?? null,
+                                'display' => $resource->subject->display ?? (
+                                    ($resource->subject->reference ?? null) === 'Patient/' . $data['patient']['id']
+                                        ? $data['patient']['name']
+                                        : null
+                                ),
+                            ],
                         ],
                     ];
                     $entries[] = (object) ['response' => (object) [
@@ -776,6 +784,14 @@ class PostEncounter extends BaseController
                         'resource' => [
                             'resourceType' => $resource->resourceType,
                             'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                            'subject' => [
+                                'reference' => $resource->subject->reference ?? null,
+                                'display' => $resource->subject->display ?? (
+                                    ($resource->subject->reference ?? null) === 'Patient/' . $data['patient']['id']
+                                        ? $data['patient']['name']
+                                        : null
+                                ),
+                            ],
                         ],
                     ];
                     $entries[] = (object) ['response' => (object) [
@@ -1182,6 +1198,14 @@ class PostEncounter extends BaseController
                         'resource' => [
                             'resourceType' => $resource->resourceType,
                             'identifier' => array_map(static fn($identifier) => (array) $identifier, $resource->identifier ?? []),
+                            'subject' => [
+                                'reference' => $resource->subject->reference ?? null,
+                                'display' => $resource->subject->display ?? (
+                                    ($resource->subject->reference ?? null) === 'Patient/' . $data['patient']['id']
+                                        ? $data['patient']['name']
+                                        : null
+                                ),
+                            ],
                         ],
                     ];
                     $entries[] = (object) ['response' => (object) [
