@@ -1,19 +1,14 @@
 input[type="checkbox"] {
-    accent-color: #087e82;
+    accent-color: var(--app-primary);
 }
 
 .form-check input[type="checkbox"].form-check-input:is(:checked, :indeterminate),
 .form-check.form-check-solid input[type="checkbox"].form-check-input:is(:checked, :indeterminate) {
-    background-color: #087e82;
-    border-color: #087e82;
-}
-
-input[type="checkbox"].form-check-input:focus {
-    border-color: #087e82;
-    box-shadow: 0 0 0 .2rem rgba(8, 126, 130, .2);
+    background-color: var(--app-primary);
+    border-color: var(--app-primary);
 }
 
 input[type="checkbox"]:focus-visible {
-    outline: 2px solid #066b6e;
+    outline: 2px solid var(--app-primary-hover);
     outline-offset: 2px;
 }

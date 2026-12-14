@@ -25,10 +25,12 @@
         'assets/routingsystem/css/style.bundle.css',
     ];
 
-    // Muat semua CSS bersama dari folder root dalam urutan nama file.
-    foreach (glob(FCPATH . 'assets/css/root/*.css') ?: [] as $sharedStyleFile) {
-        if (is_file($sharedStyleFile)) {
-            $sharedStyles[] = 'assets/css/root/' . rawurlencode(basename($sharedStyleFile));
+    // Muat tema umum sebelum CSS komponen, lalu file langsung di root jika tersedia.
+    foreach (['general/', 'components/', ''] as $sharedStyleFolder) {
+        foreach (glob(FCPATH . 'assets/css/root/' . $sharedStyleFolder . '*.css') ?: [] as $sharedStyleFile) {
+            if (is_file($sharedStyleFile)) {
+                $sharedStyles[] = 'assets/css/root/' . $sharedStyleFolder . rawurlencode(basename($sharedStyleFile));
+            }
         }
     }
 
@@ -59,7 +61,8 @@
 
 <?php // Muat CSS bersama terlebih dahulu, lalu CSS tambahan dari pemanggil layout. ?>
 <?php foreach (array_merge($sharedStyles, $pageStyles ?? []) as $stylesheet): ?>
-    <link rel="stylesheet" href="<?= esc($headAssetUrl($stylesheet), 'attr') ?>" />
+    <?php $stylesheetVersion = is_file(FCPATH . $stylesheet) ? '?v=' . filemtime(FCPATH . $stylesheet) : ''; ?>
+    <link rel="stylesheet" href="<?= esc($headAssetUrl($stylesheet) . $stylesheetVersion, 'attr') ?>" />
 <?php endforeach; ?>
 
 <?php // Muat CSS rute jika kedua segmen valid dan file tersedia di direktori public. ?>

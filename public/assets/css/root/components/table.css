@@ -1,0 +1,63 @@
+.table.app-table thead th {
+    color: var(--app-text);
+    background: var(--app-primary-soft);
+    font-weight: 600;
+}
+
+.table.app-table thead tr:first-child th:first-child {
+    border-start-start-radius: 8px;
+    border-end-start-radius: 8px;
+}
+
+.table.app-table thead tr:first-child th:last-child {
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
+}
+
+.table.app-table tbody tr:not([hidden]):hover {
+    background: #f3f9f8;
+}
+
+.table.app-table th,
+.table.app-table td {
+    padding-inline: 10px;
+}
+
+/* Pertahankan tepi kanan header dan tombol pada garis yang sama. */
+.table.app-table > :is(thead, tbody) > tr > :is(th, td):last-child.text-end {
+    padding-inline-end: 10px;
+}
+
+.table.app-table td:last-child.text-end > .dropdown {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.table.app-table td:last-child.text-end > .dropdown > .btn {
+    margin-inline-end: 0;
+}
+
+.table-responsive:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+}
+
+/* Footer bersama dari initDataTable: ukuran halaman + informasi di kiri. */
+.app-table-footer,
+.app-table-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+.app-table-footer { justify-content: space-between; margin-top: 16px; }
+.app-table-meta .dataTables_info { padding: 0; font-size: .85rem; color: var(--app-text); }
+.app-table-meta .dataTables_length label { margin: 0; }
+.app-table-footer .pagination { margin: 0; gap: 4px; }
+.app-table-footer .page-link { min-width: 32px; min-height: 32px; border-radius: 6px; font-size: .85rem; color: var(--app-text); }
+.app-table-footer .page-item.active .page-link { background: var(--app-primary); border-color: var(--app-primary); color: #fff; }
+.app-table-footer .page-item:not(.active):not(.disabled) .page-link:hover { background: var(--app-primary-soft); color: var(--app-primary-hover); }
+.app-table-footer .page-link:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.app-table-footer .page-item.disabled .page-link { color: #879ba4; }
+.app-datatable-scroll { overflow-x: auto; }
+@media (max-width: 575px) { .app-table-footer { align-items: flex-start; flex-direction: column; } }

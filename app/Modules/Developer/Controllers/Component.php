@@ -17,7 +17,6 @@ class Component extends BaseController
         return $this->response->setHeader('Cache-Control', 'no-store')->setBody(
             view('template/dashboard-light-aside', [
                 'documentTitle' => 'Contoh komponen',
-                'toolbarPath' => dirname(__DIR__) . '/toolbar/component.php',
                 'contents' => view('App\Modules\Developer\Views\v_Component'),
             ])
         );

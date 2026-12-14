@@ -1,0 +1,4 @@
+.app-demo-swatches { display: grid; gap: 8px; }
+.app-demo-swatches li { padding: 10px; border-radius: 6px; }
+.app-demo-primary { background: var(--app-primary); color: #fff; }
+.app-demo-hover { background: var(--app-primary-hover); color: #fff; }

@@ -1,0 +1,28 @@
+.btn.btn-sm {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: .85rem;
+}
+
+.dropdown-menu .dropdown-item:not(:disabled):not(.disabled):is(:hover, :focus-visible) {
+    background-color: var(--app-primary-soft);
+    color: var(--app-primary-hover);
+}
+
+.dropdown-menu .dropdown-item:not(:disabled):not(.disabled):is(:active, .active) {
+    background-color: var(--app-primary);
+    color: #fff;
+}
+
+/* Prioritaskan palet aplikasi terhadap selector hover bawaan Metronic. */
+#kt_body .btn.btn-primary:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active),
+#kt_body .btn.btn-light-primary:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active),
+#kt_body .show > .btn:is(.btn-primary, .btn-light-primary) {
+    color: #fff !important;
+    background-color: var(--app-primary-hover) !important;
+    border-color: var(--app-primary-hover) !important;
+}
+
+#kt_body .btn:is(.btn-primary, .btn-light-primary):not(:disabled):not(.disabled):is(:hover, :focus, :active, .active) i {
+    color: inherit !important;
+}

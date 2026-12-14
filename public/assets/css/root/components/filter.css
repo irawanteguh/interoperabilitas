@@ -1,0 +1,20 @@
+/* Kartu filter: judul, kontrol berjajar, dan keterangan cakupan. */
+.card.app-filter-card {
+    background: #f5faf9;
+    border: 1px solid #d8e9e7;
+    border-top: 3px solid var(--app-primary);
+    border-radius: 12px;
+}
+.app-filter-card > .card-header.app-card-header { padding-bottom: 16px; }
+.app-filter-card > .card-body.app-card-body { padding-top: 0; padding-bottom: 18px; }
+.app-filter-card .app-card-title i { color: var(--app-primary); }
+.app-filter-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.app-filter-fields > div:not(.app-filter-actions) { width: 220px; max-width: 100%; }
+.app-filter-fields .form-label { display: block; margin-bottom: 8px; color: #48656d; }
+.app-filter-fields .form-control, .app-filter-fields .form-select { background-color: #fff; }
+.app-filter-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.app-filter-scope { padding: 12px var(--app-card-padding); background: var(--app-primary-soft); color: var(--app-primary-hover); border-radius: 0 0 11px 11px; font-size: .85rem; }
+@media (max-width: 575px) {
+    .app-filter-fields > div:not(.app-filter-actions) { width: 100%; }
+    .app-filter-actions { width: 100%; }
+}

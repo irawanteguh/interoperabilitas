@@ -1,0 +1,14 @@
+.select2-container .select2-dropdown .select2-results__option.select2-results__option--highlighted {
+    background-color: var(--app-primary-soft);
+    color: var(--app-primary-hover);
+}
+
+.select2-container .select2-dropdown .select2-results__option:is(.select2-results__option--selected, [aria-selected="true"]) {
+    background-color: var(--app-primary);
+    color: #fff;
+}
+
+.select2-container .select2-dropdown .select2-results__option.select2-results__option--highlighted:is(.select2-results__option--selected, [aria-selected="true"]) {
+    background-color: var(--app-primary-hover);
+    color: #fff;
+}

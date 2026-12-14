@@ -1,0 +1,42 @@
+.card.app-card {
+    --app-card-padding: 24px;
+}
+
+.app-card > .card-header.app-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    min-height: 0;
+    padding: var(--app-card-padding);
+    border-bottom: 0;
+}
+
+.app-card-header .app-card-title {
+    margin: 0;
+    color: var(--app-text);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.app-card-header .app-card-description {
+    margin: 5px 0 0;
+    color: #48656d;
+    font-size: .85rem;
+}
+
+.app-card-header .app-card-search {
+    width: min(100%, 240px);
+    margin-inline-start: auto;
+}
+
+.app-card > .card-body.app-card-body {
+    padding: var(--app-card-padding);
+    border-top: 0;
+}
+
+@media (max-width: 575px) {
+    .card.app-card { --app-card-padding: 16px; }
+    .app-card-header .app-card-search { width: 100%; margin-inline-start: 0; }
+}
