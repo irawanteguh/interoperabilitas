@@ -1,0 +1,46 @@
+.app-loading-popup.swal2-popup { padding: 28px 32px 30px; overflow: visible; }
+.app-loading-popup .swal2-html-container { overflow: visible; max-height: none; margin: 12px 0 0; }
+.app-loading-popup .report-progress { text-align: left; max-width: 440px; margin: 16px auto 4px; }
+.app-loading-popup .report-progress-meter {
+    height: 10px;
+    overflow: hidden;
+    background-color: var(--app-primary-soft);
+    border-radius: 8px;
+}
+
+.app-loading-popup .report-progress-meter > .progress-bar {
+    background-color: var(--app-primary);
+}
+.app-loading-meter>.progress-bar{width:35%;animation:app-loading-slide 1.4s ease-in-out infinite}
+@keyframes app-loading-slide{from{transform:translateX(-110%)}to{transform:translateX(390%)}}
+@media(prefers-reduced-motion:reduce){.app-loading-meter>.progress-bar{width:100%;animation:none}}
+.app-loading-popup.swal2-popup {
+    border-radius: 20px;
+    border: 1px solid var(--app-primary-soft);
+    box-shadow: 0 24px 70px rgb(18 56 63 / 18%);
+}
+.app-loading-popup .swal2-title {
+    color: var(--app-primary);
+    font-size: 22px;
+    padding-top: 0;
+}
+.app-loading-popup .report-progress {
+    margin-top: 0;
+}
+.app-loading-popup .app-loading-description {
+    color: var(--app-text);
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: center;
+    margin: 0 0 24px;
+}
+.app-loading-popup .app-loading-caption {
+    color: var(--app-primary);
+    font-size: 12px;
+    text-align: center;
+    margin: 12px 0 0;
+}
+
+@media (max-width: 575px) {
+    .app-loading-popup.swal2-popup { padding: 20px 18px 22px; }
+}

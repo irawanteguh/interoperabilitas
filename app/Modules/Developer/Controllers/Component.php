@@ -9,11 +9,6 @@ class Component extends BaseController
 {
     public function index(): ResponseInterface
     {
-        $userid = session()->get('user_id');
-        if (! is_string($userid) || $userid === '') {
-            return redirect()->to(site_url('auth/login'));
-        }
-
         return $this->response->setHeader('Cache-Control', 'no-store')->setBody(
             view('template/dashboard-light-aside', [
                 'documentTitle' => 'Contoh komponen',

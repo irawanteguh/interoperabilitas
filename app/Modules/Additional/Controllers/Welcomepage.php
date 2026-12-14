@@ -3,20 +3,14 @@
 namespace App\Modules\Additional\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\HmvcSession;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class Welcomepage extends BaseController
 {
     public function index(): ResponseInterface
     {
-        $session = session();
-        $userid = $session->get('user_id');
-        if (! is_string($userid) || $userid === '') {
-            return redirect()->to(site_url('auth/login'));
-        }
-
-        $name = $session->get('nama');
-        $accountName = is_string($name) && $name !== '' ? $name : $userid;
+        $accountName = HmvcSession::accountName();
 
         return $this->response->setHeader('Cache-Control', 'no-store')->setBody(
             view('template/dashboard-light-aside', [

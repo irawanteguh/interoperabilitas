@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use CodeIgniter\Controller;
 use App\Libraries\Routingsystem;
+use App\Libraries\HmvcSession;
 use App\Models\Modelrouting;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\CLIRequest;
@@ -63,11 +64,9 @@ abstract class BaseController extends Controller
     protected function prepareNavigation(): void
     {
         $data = ['menu' => '', 'menunavbar' => '', 'accountName' => '', 'menuItems' => []];
-        $session = session();
-        $userid = $session->get('user_id');
-        if (is_string($userid) && $userid !== '') {
-            $name = $session->get('nama');
-            $data['accountName'] = is_string($name) && $name !== '' ? $name : $userid;
+        $userid = HmvcSession::userId();
+        if ($userid !== null) {
+            $data['accountName'] = HmvcSession::accountName();
             try {
                 $navigation = (new Routingsystem())->navigation((new Modelrouting())->catalog($userid));
                 $data['menu'] = $navigation['menu'];

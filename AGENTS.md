@@ -15,16 +15,21 @@ Ikuti [struktur HMVC dan pola Analisadata](docs/development/hmvc/hmvc.md) untuk 
 
 | Panduan wajib | Aturan utama |
 | --- | --- |
-| [Controllers](docs/development/hmvc/controllers.md) | Turunkan dari `BaseController`. Inisialisasi model bertipe `$md` sekali. Pisahkan `index()` untuk halaman dan `getData()` untuk data. Periksa akses di keduanya. |
+| [Controllers](docs/development/hmvc/controllers.md) | Turunkan dari `BaseController`. Inisialisasi model bertipe `$md` sekali. Pisahkan `index()` untuk halaman dan `getData<namaData>()` untuk data dengan nama yang sama seperti method model. Periksa akses di keduanya. |
 | [Models](docs/development/hmvc/models.md) | Gunakan `Model<Controller>` dan `getData<namaData>()`. Tulis SQL utuh dalam `$query`, satu kolom per baris, gunakan binding dan kembalikan hasil `$recordset` melalui API CI4. |
 | [Views](docs/development/hmvc/views.md) | Gunakan `v_<Controller>.php` dan layout bersama. Deklarasikan `@var`, siapkan nilai cadangan, dan escape nilai dinamis sesuai konteks. Simpan markup hasil dan ID unik di view. |
 | [Script](docs/development/hmvc/script.md) | Simpan fungsi bernama di `public/assets/js/<package>/<halaman>.js`. Ambil URL dari view. Jangan merakit ulang halaman di JavaScript. |
 | [AJAX](docs/development/hmvc/ajax.md) | Gunakan `$.ajax()` dan [standar beforeSend](docs/development/hmvc/ajax.md#standar-beforesend). Tampilkan SweetAlert, kosongkan hasil, atur `aria-busy`, dan pulihkan kontrol setelah selesai. Cegah respons lama menimpa hasil terbaru. |
 | [CSS](docs/development/hmvc/css.md) | Gunakan aset bersama. CSS khusus halaman di `public/assets/css/<package>/<halaman>.css` hanya untuk permintaan eksplisit. |
 
+### Sesi HMVC
+
+- Gunakan [HmvcSession](app/Libraries/HmvcSession.php) sebagai filter rute wajib untuk halaman privat (`hmvcSession`) dan endpoint data privat (`hmvcSession:json`). Ikuti [panduan sesi](docs/development/hmvc/controllers.md#sesi-hmvc).
+- Jangan mengulang pemeriksaan `user_id` dan pengalihan login di controller. Pertahankan pemeriksaan izin khusus fitur. Rute publik dan REST API SATUSEHAT tetap mengikuti aturan akses masing-masing.
+
 ### Format sederhana endpoint data HMVC
 
-Baca dan validasi parameter, panggil model, lalu kembalikan `setJSON()` dengan `responCode`, `responHead`, `responDesc`, dan `responResult`. Gunakan `00` untuk hasil tersedia dan `01` dengan `[]` untuk hasil kosong. Tangani kegagalan secara terpisah. Ikuti [kontrak dan contoh controller](docs/development/hmvc/controllers.md#respons-data). Jika hasil berupa HTML dari view, validasi respons sebelum menempatkan `tableresult` pada ID hasil.
+Baca dan validasi parameter, panggil model, lalu kembalikan `setJSON()` dengan `responCode`, `responHead`, `responDesc`, dan `responResult`. Gunakan `00` untuk hasil tersedia dan `01` dengan `[]` untuk hasil kosong. Tangani kegagalan secara terpisah. Ikuti [kontrak dan contoh controller](docs/development/hmvc/controllers.md#respons-data). Ikuti [pola Developer Modules](docs/development/hmvc/hmvc.md#developer-modules). Untuk endpoint daftar, gunakan `$json['responResult'] = $result;` langsung dari model. Simpan template di view dan render array secara aman di JavaScript.
 
 ## REST API
 
