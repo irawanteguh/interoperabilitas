@@ -9,7 +9,16 @@ $(function () {
     const pageUrl = new URL(location.href);
     search.val((pageUrl.searchParams.get("q") || "").slice(0, 100));
 
+    let catalog = [];
+
+    $("#module-edit-modal select").select2({
+        dropdownParent: $("#module-edit-modal"),
+        dropdownCssClass: "app-filter-select-dropdown",
+        width: "100%",
+    });
+
     function renderModules(rows) {
+        catalog = rows.map(row => Object.fromEntries(Object.entries(row).map(([key, value]) => [key.toLowerCase(), value])));
         const template = document.getElementById("modules-list");
         const links = new Map(Object.entries(JSON.parse(template.dataset.links)));
         const list = template.content.cloneNode(true);
@@ -33,7 +42,7 @@ $(function () {
             li.querySelector("i").className = field("ICON") || (type === "N" ? "bi bi-file-earmark" : "bi bi-grid");
             li.querySelector(".modules-status").textContent = field("AKTIF") === "1" ? "Active" : "Non Active";
             li.querySelector(".dropdown-toggle").setAttribute("aria-label", "Actions " + name);
-            li.querySelector("[data-module-edit]").dataset.moduleEdit = JSON.stringify({ id, name, route });
+            li.querySelector("[data-module-edit]").dataset.moduleEdit = JSON.stringify(Object.fromEntries(Object.entries(row).map(([key, value]) => [key.toLowerCase(), value])));
             if (links.has(route)) {
                 li.querySelector("small").remove();
                 li.querySelector("a").textContent = route;
@@ -130,10 +139,74 @@ $(function () {
 
     result.on("click", "[data-module-edit]", function () {
         const module = JSON.parse(this.dataset.moduleEdit);
-        $("#module-edit-id").val(module.id);
-        $("#module-edit-name").val(module.name);
-        $("#module-edit-route").val(module.route);
+        const editForm = document.getElementById("module-edit-form");
+        const excluded = new Set([String(module.modules_id)]);
+        let changed = true;
+        while (changed) {
+            changed = false;
+            catalog.forEach(row => {
+                if (excluded.has(String(row.modules_header_id)) && !excluded.has(String(row.modules_id))) {
+                    excluded.add(String(row.modules_id));
+                    changed = true;
+                }
+            });
+        }
+        const header = $("#edit-modules_header_id").empty().append(new Option("Tanpa induk", ""));
+        catalog.filter(row => !excluded.has(String(row.modules_id)) && ["C", "Y"].includes(String(row.parent).trim().toUpperCase())).forEach(row => {
+            header.append(new Option(row.modules_name + " (" + row.modules_id + ")", row.modules_id));
+        });
+
+        Object.entries(module).forEach(([key, value]) => {
+            const field = editForm.elements.namedItem(key);
+            if (field) {
+                field.value = value ?? "";
+            }
+        });
+        $(editForm).find("select").trigger("change");
+        $("#module-edit-error").text("");
         bootstrap.Modal.getOrCreateInstance(document.getElementById("module-edit-modal")).show();
+    });
+
+    $("#module-edit-form").on("submit", function (event) {
+        event.preventDefault();
+        const editForm = $(this);
+        let loading;
+        $.ajax({
+            url: this.action,
+            type: "POST",
+            dataType: "json",
+            data: editForm.serialize(),
+            beforeSend: function () {
+                editForm.find("button").prop("disabled", true);
+                loading = showDataLoading("Menyimpan modul", "Mohon tunggu.");
+            },
+            success: function (response) {
+                if (response.csrf) {
+                    editForm.find("input[type=hidden]").val(response.csrf);
+                }
+                if (response.responCode !== "00") {
+                    $("#module-edit-error").text(response.responDesc || "Penyimpanan gagal.");
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById("module-edit-modal")).hide();
+                if (Swal.getPopup() === loading) {
+                    Swal.close();
+                }
+                getDataModules();
+            },
+            error: function (xhr) {
+                if (xhr.responseJSON?.csrf) {
+                    editForm.find("input[type=hidden]").val(xhr.responseJSON.csrf);
+                }
+                $("#module-edit-error").text(xhr.responseJSON?.responDesc || "Penyimpanan gagal. Muat ulang halaman sebelum mencoba kembali.");
+            },
+            complete: function () {
+                editForm.find("button").prop("disabled", false);
+                if (Swal.getPopup() === loading) {
+                    Swal.close();
+                }
+            },
+        });
     });
 
     search.on("input", filterModules);

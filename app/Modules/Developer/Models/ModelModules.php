@@ -19,7 +19,8 @@ class ModelModules extends Model
                 A.PACKAGE,
                 A.DEF_CONTROLLER,
                 A.ICON,
-                A.AKTIF
+                A.AKTIF,
+                A.URUT
             FROM SR01_GEN_MODULES_MS A
             WHERE A.LOKASI_ID = ?
                 AND A.SOURCECODE = ?
@@ -32,5 +33,13 @@ class ModelModules extends Model
         }
 
         return $recordset->getResultArray();
+    }
+    public function updateCatalog(string $id, array $data): bool
+    {
+        return $this->db->table('SR01_GEN_MODULES_MS')
+            ->where('LOKASI_ID', '001')
+            ->where('SOURCECODE', 'SATUSEHAT')
+            ->where('MODULES_ID', $id)
+            ->update($data);
     }
 }

@@ -57,3 +57,5 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('specimenlab', 'Restapi\Satusehat\Specimen\PostSpecimen::SpecimenLAB');
 
 });
+
+$routes->post('developer/modules/update', '\App\Modules\Developer\Controllers\Modules::updateCatalog', ['filter' => 'hmvcSession:json']);

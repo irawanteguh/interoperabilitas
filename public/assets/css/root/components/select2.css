@@ -20,3 +20,13 @@
     background: var(--app-primary-hover) !important; color: #fff !important;
 }
 
+
+/* Select2 solid mengikuti warna bawaan Metronic. */
+.app-modal .form-select-solid + .select2-container .select2-selection--single {
+    min-height: 34px; height: 34px; background-color: #f5f8fa; border-color: #f5f8fa;
+}
+.app-modal .form-select-solid + .select2-container .select2-selection__rendered {
+    color: #5e6278; font-size: .85rem; line-height: 20px;
+}
+.app-modal .form-select-solid + .select2-container .select2-selection__placeholder { color: #a1a5b7; }
+.app-modal .form-select-solid + .select2-container:is(.select2-container--open, .select2-container--focus) .select2-selection { border-color: var(--app-primary); }

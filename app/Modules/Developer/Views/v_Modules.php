@@ -42,8 +42,9 @@ foreach (service('routes')->getRoutes('GET', false) as $route => $target) {
                     <span class="modules-status"></span>
                     <div class="dropdown">
                         <button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><button type="button" class="dropdown-item" data-module-edit>Edit</button></li>
+                        <ul class="dropdown-menu dropdown-menu-end app-actions-menu p-2">
+                            <li><button type="button" class="dropdown-item d-flex align-items-center gap-3 rounded" data-module-edit><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></button></li>
+                            <li><button type="button" class="dropdown-item d-flex align-items-center gap-3 rounded" disabled title="Penambahan submodul belum tersedia"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Tambah Submodul</span></button></li>
                         </ul>
                     </div>
                 </div>

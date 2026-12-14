@@ -11,6 +11,9 @@ Ikuti panduan sesuai bagian yang diubah. Jika pekerjaan mencakup beberapa bagian
 
 ## Modular HMVC
 
+- Gunakan class bawaan Bootstrap 5 dan template Metronic untuk layout, grid, jarak, tipografi, form, tombol, dropdown, modal, tabel, dan tampilan responsif. Ikuti [aturan class antarmuka HMVC](docs/development/hmvc/css.md#class-bootstrap-5-dan-metronic).
+- Class tambahan hanya digunakan untuk kebutuhan yang belum dipenuhi class bawaan atau penyesuaian palet bersama. Hindari membuat ulang komponen atau utility Bootstrap dan Metronic. Jika panduan komponen menetapkan ukuran tertentu, pilih class bawaan yang sesuai terlebih dahulu.
+
 Ikuti [struktur HMVC dan pola Analisadata](docs/development/hmvc/hmvc.md) untuk fitur halaman. Daftarkan metode HTTP dan target controller di [Routes.php](app/Config/Routes.php).
 
 | Panduan wajib | Aturan utama |
@@ -45,6 +48,14 @@ Sebelum membuat atau mengubah integrasi SATUSEHAT dan runner di `nodejs/`, wajib
 - Pada `thead` dan `tbody`, gunakan `ps-3` di kolom pertama dan `pe-3` di kolom terakhir. Ratakan aksi terakhir dengan `text-end`. Pertahankan kelas saat tabel digambar ulang dan ikuti [tampilan kosong](docs/design/table-card.md#tampilan-wajib-saat-data-kosong).
 - Gunakan panduan [filter](docs/design/filter-card.md), [Select2](docs/design/select2.md), [pemilih tanggal dan waktu](docs/design/datetime-picker.md), [tombol](docs/design/button.md), [kelompok tombol](docs/design/button-group.md), dan [banner](docs/design/banner.md) sesuai kebutuhan.
 
+## Aturan UI/UX modal
+
+- Layout field modal wajib memakai grid Bootstrap `row g-4` dan pembungkus `col-*` yang mudah diatur. Gunakan `col-12` untuk field penuh serta `col-12 col-sm-6` untuk dua kolom responsif sesuai [panduan modal](docs/design/modal.md).
+
+- Gunakan [acuan visual formulir modal](docs/design/modal.md#acuan-visual-formulir-modal) dari contoh pengguna untuk susunan field penuh dan berpasangan, input berlatar lembut, teks bantuan, serta footer Batal dan Simpan perubahan. Sesuaikan field dengan kebutuhan fitur.
+
+- Rancang modal sesuai kebutuhan konten dan tugas pengguna. Ikuti [panduan modal](docs/design/modal.md#ukuran-dan-tata-letak-uiux) untuk ukuran modal-md, grid responsif, tipografi, padding, fokus, validasi, dan tombol aksi. Gunakan [modal.css](public/assets/css/root/components/modal.css) bersama.
+
 ## Font antarmuka wajib
 
 - Seluruh antarmuka wajib menggunakan Poppins melalui stylesheet berikut pada head template bersama:
@@ -58,3 +69,5 @@ Sebelum membuat atau mengubah integrasi SATUSEHAT dan runner di `nodejs/`, wajib
 - Font khusus ikon tetap digunakan untuk ikon sesuai pustakanya.
 
 - Modal modul wajib mengikuti [panduan modal](docs/design/modal.md), disimpan di app/Modules/<Modul>/Modal/ dan disertakan sekali oleh layout dashboard-light-aside.php pada rute terkait sebelum script.php.
+
+- Dropdown Actions wajib mengikuti [panduan dropdown](docs/design/button.md#dropdown-actions), memakai class Bootstrap, ikon di kiri, teks teal, dan latar teal lembut saat hover atau fokus.

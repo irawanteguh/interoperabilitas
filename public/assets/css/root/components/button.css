@@ -40,3 +40,10 @@
 .app-filter-options button[aria-pressed="true"] { background: var(--app-primary); color: #fff; font-weight: 600; }
 .app-filter-options button:hover { background: var(--app-primary-hover); color: #fff; }
 .app-filter-options button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+
+/* Menu Actions mengikuti palet template. */
+.app-actions-menu { min-width: 190px; border: 1px solid #d8e9e7; border-radius: 10px; }
+.app-actions-menu .dropdown-item { padding: 8px 12px; font-size: .85rem; color: var(--app-primary); }
+.app-actions-menu .dropdown-item i { color: inherit; font-size: 1rem; }
+#kt_body .app-actions-menu .dropdown-item:is(:hover, :focus, :active) { color: var(--app-primary); background: var(--app-primary-soft); }
+.app-actions-menu .dropdown-item:disabled { opacity: .5; background: transparent; }

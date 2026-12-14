@@ -17,7 +17,8 @@
     border-color: var(--app-primary-soft);
     color: var(--app-primary-hover);
 }
-#kt_body .btn:is(.btn-primary, .btn-light-primary):not(:disabled):is(:hover, :focus-visible, :active, .active) {
+#kt_body .btn:is(.btn-primary, .btn-light-primary):not(:disabled):is(:hover, :focus, :focus-visible, :active, .active, .show, [aria-expanded="true"]),
+#kt_body .show > .btn:is(.btn-primary, .btn-light-primary) {
     background-color: var(--app-primary-hover) !important;
     border-color: var(--app-primary-hover) !important;
     color: #fff !important;
