@@ -15,7 +15,6 @@ $(function () {
         const list = template.content.cloneNode(true);
         const root = list.querySelector("ul");
         const item = document.getElementById("modules-item").content;
-        const types = { C: "Kategori", Y: "Submenu", N: "Tautan" };
         const nodes = new Map();
 
         for (const row of rows) {
@@ -33,8 +32,8 @@ $(function () {
             li.querySelector("strong").textContent = name;
             li.querySelector("i").className = field("ICON") || (type === "N" ? "bi bi-file-earmark" : "bi bi-grid");
             li.querySelector(".modules-status").textContent = field("AKTIF") === "1" ? "Active" : "Non Active";
-            li.querySelector("summary").setAttribute("aria-label", "Actions " + name);
-            li.querySelector("p").textContent = id + " · " + (types[type] || "Modul");
+            li.querySelector(".dropdown-toggle").setAttribute("aria-label", "Actions " + name);
+            li.querySelector("[data-module-edit]").dataset.moduleEdit = JSON.stringify({ id, name, route });
             if (links.has(route)) {
                 li.querySelector("small").remove();
                 li.querySelector("a").textContent = route;
@@ -128,6 +127,14 @@ $(function () {
             },
         });
     }
+
+    result.on("click", "[data-module-edit]", function () {
+        const module = JSON.parse(this.dataset.moduleEdit);
+        $("#module-edit-id").val(module.id);
+        $("#module-edit-name").val(module.name);
+        $("#module-edit-route").val(module.route);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("module-edit-modal")).show();
+    });
 
     search.on("input", filterModules);
     form.on("submit", function (event) {

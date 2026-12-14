@@ -16,3 +16,5 @@ Dokumentasi mencakup semua komponen yang sudah diminta dan dibuat. Referensi: [D
 | Pencarian | [Panduan](search.md) | [table-card.css](../../public/assets/css/root/components/table-card.css) |
 
 CSS general dimuat sebelum components secara otomatis. JavaScript bersama berada di public/assets/js/root/. Baca panduan terkait sebelum mengubah struktur, ukuran, warna, jarak, atau interaksi.
+
+Modal mengikuti [panduan modal](modal.md) dan [modal.css](../../public/assets/css/root/components/modal.css).

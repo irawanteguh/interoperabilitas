@@ -40,13 +40,12 @@ foreach (service('routes')->getRoutes('GET', false) as $route => $target) {
                         <small></small>
                     </div>
                     <span class="modules-status"></span>
-                    <details class="modules-actions">
-                        <summary>Aksi</summary>
-                        <div class="modules-action-panel">
-                            <p></p>
-                            <a class="modules-link">Buka halaman</a>
-                        </div>
-                    </details>
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><button type="button" class="dropdown-item" data-module-edit>Edit</button></li>
+                        </ul>
+                    </div>
                 </div>
             </li>
         </template>
@@ -69,3 +68,4 @@ foreach (service('routes')->getRoutes('GET', false) as $route => $target) {
         </div>
     </section>
 </main>
+

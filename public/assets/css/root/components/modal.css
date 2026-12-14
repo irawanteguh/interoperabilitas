@@ -1,0 +1,5 @@
+.app-module-modal .modal-title { color: var(--app-primary); font-size: 1.1rem; font-weight: 600; }
+.app-module-modal .modal-header, .app-module-modal .modal-footer { border: 0; }
+.app-module-modal .modal-content { border-radius: 12px; }
+.app-module-modal .form-control:focus { border-color: var(--app-primary); box-shadow: 0 0 0 .2rem var(--app-primary-soft); }
+.developer-modules .dropdown-item:hover, .developer-modules .dropdown-item:focus, .developer-modules .dropdown-item:active { color: var(--app-primary); background: var(--app-primary-soft); }

@@ -30,6 +30,19 @@ $hasToolbar = $toolbarPath !== '';
             </div>
         </div>
     </div>
+    <?php
+        // Muat modal sesuai package dan halaman, misalnya developer/modules menjadi Developer/Modal/Modules.php.
+        $modalSegments = service('request')->getUri()->getSegments();
+        $modalPackage  = $modalSegments[0] ?? '';
+        $modalPage     = $modalSegments[1] ?? '';
+
+        if (preg_match('/\A[a-zA-Z0-9_-]+\z/', $modalPackage) && preg_match('/\A[a-zA-Z0-9_-]+\z/', $modalPage)) {
+            $modalPath = APPPATH . 'Modules/' . ucfirst($modalPackage) . '/Modal/' . ucfirst($modalPage) . '.php';
+            if (is_file($modalPath)) {
+                require $modalPath;
+            }
+        }
+    ?>
     <?php require __DIR__ . '/script.php'; ?>
 </body>
 </html>

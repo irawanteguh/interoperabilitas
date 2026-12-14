@@ -56,3 +56,5 @@ Sebelum membuat atau mengubah integrasi SATUSEHAT dan runner di `nodejs/`, wajib
 - View mandiri wajib menggunakan stylesheet yang sama. Jangan mengimpor atau menetapkan font teks antarmuka lain.
 - Judul, deskripsi, tabel, input, Select2, date-time picker, tombol, serta komponen lainnya harus mewarisi Poppins dari template. Jangan memuat stylesheet font berulang pada setiap komponen.
 - Font khusus ikon tetap digunakan untuk ikon sesuai pustakanya.
+
+- Modal modul wajib mengikuti [panduan modal](docs/design/modal.md), disimpan di app/Modules/<Modul>/Modal/ dan disertakan sekali oleh layout dashboard-light-aside.php pada rute terkait sebelum script.php.
