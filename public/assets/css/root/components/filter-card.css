@@ -1,0 +1,22 @@
+/* Card khusus filter; tidak mengubah card biasa. */
+.app-filter-card { background: #f5faf9; border: 1px solid #d8e9e7; border-top: 3px solid var(--app-primary); border-radius: 14px; color: var(--app-text); }
+
+.app-filter-heading { padding: 20px 20px 0; }
+
+.app-filter-heading h2 { margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--app-text); }
+
+.app-filter-heading h2 i { font-size: .85rem; color: var(--app-primary); }
+
+.app-filter-heading p { margin: 6px 0 0; font-size: .85rem; color: #48656d; }
+
+.app-filter-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 18px 20px; }
+
+.app-filter-fields > div:not(.app-filter-actions) { width: 220px; max-width: 100%; }
+
+.app-filter-fields label { display: block; margin-bottom: 8px; color: #48656d; font-size: .85rem; }
+
+.app-filter-actions { display: flex; gap: 16px; padding-bottom: 0; }
+
+.app-filter-scope { padding: 12px 20px; border-top: 1px solid #d8e9e7; border-radius: 0 0 13px 13px; background: var(--app-primary-soft); color: var(--app-primary-hover); font-size: .85rem; }
+
+@media(max-width:575px) { .app-filter-heading { padding: 16px 16px 0; } .app-filter-fields { padding: 16px; } .app-filter-fields > div:not(.app-filter-actions) { width: 100%; } .app-filter-scope { padding: 12px 16px; } }

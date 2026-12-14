@@ -1,0 +1,45 @@
+/* Palet bersama Interoperabilitas SATUSEHAT. */
+:root {
+    --app-primary: #087e82;
+    --app-primary-hover: #066b6e;
+    --app-primary-soft: #eaf6f4;
+    --app-text: #234a54;
+    --bs-primary: #087e82;
+    --bs-primary-rgb: 8, 126, 130;
+}
+#kt_body .btn.btn-primary {
+    background-color: var(--app-primary);
+    border-color: var(--app-primary);
+    color: #fff;
+}
+#kt_body .btn.btn-light-primary {
+    background-color: var(--app-primary-soft);
+    border-color: var(--app-primary-soft);
+    color: var(--app-primary-hover);
+}
+#kt_body .btn:is(.btn-primary, .btn-light-primary):not(:disabled):is(:hover, :focus-visible, :active, .active) {
+    background-color: var(--app-primary-hover) !important;
+    border-color: var(--app-primary-hover) !important;
+    color: #fff !important;
+}
+/* Navigasi normal netral; palet utama hanya untuk hover dan pilihan aktif. */
+:is(#kt_header, #kt_aside_menu) .menu-link,
+#kt_header .app-navigation-brand {
+    color: #3f4254;
+}
+:is(#kt_header, #kt_aside_menu) .menu-link {
+    background-color: transparent;
+}
+:is(#kt_header, #kt_aside_menu) .menu-link .menu-title { color: inherit; }
+:is(#kt_header, #kt_aside_menu) .menu-link :is(.menu-icon, .menu-icon i, .menu-icon .svg-icon) { color: #a1a5b7; }
+:is(#kt_header, #kt_aside_menu) .menu-link:is(:hover, :focus-visible, .active, [aria-current="page"]),
+:is(#kt_header, #kt_aside_menu) .menu-item:is(.hover, .here) > .menu-link {
+    color: var(--app-primary) !important;
+    background-color: var(--app-primary-soft) !important;
+}
+:is(#kt_header, #kt_aside_menu) .menu-link:is(:hover, :focus-visible, .active, [aria-current="page"]) :is(.menu-title, .menu-icon, .menu-icon i, .menu-icon .svg-icon),
+:is(#kt_header, #kt_aside_menu) .menu-item:is(.hover, .here) > .menu-link :is(.menu-title, .menu-icon, .menu-icon i, .menu-icon .svg-icon) { color: var(--app-primary) !important; }
+#kt_body :is(.btn, .menu-link):focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.app-status-info { background: var(--app-primary-soft); color: var(--app-primary-hover); }
+.app-status-warning { background: #fff4d6; color: #805800; }
+.app-status-error { background: #fde9e9; color: #a63c45; }

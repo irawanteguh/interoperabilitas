@@ -1,28 +1,42 @@
-.btn.btn-sm {
-    min-height: 34px;
-    padding: 6px 10px;
-    font-size: .85rem;
-}
+/* Tombol kecil card filter mengikuti palet template. */
+.app-filter-actions button { min-height: 34px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: .85rem; cursor: pointer; }
 
-.dropdown-menu .dropdown-item:not(:disabled):not(.disabled):is(:hover, :focus-visible) {
-    background-color: var(--app-primary-soft);
+.app-filter-actions .app-filter-apply { background: var(--app-primary); color: #fff; font-weight: 600; }
+
+.app-filter-actions .app-filter-reset { background: var(--app-primary-soft); border-color: #b9ded9; color: var(--app-primary); }
+
+.app-filter-actions button:hover { background: var(--app-primary-hover); color: #fff; }
+.app-filter-actions button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+
+/* Pilihan status berkelompok pada card filter. */
+.app-filter-card .app-filter-fields > .app-filter-options {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    width: fit-content;
+    flex: 0 0 auto;
+    max-width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 2px;
+    gap: 4px;
+    border: 1px solid #d8e9e7;
+    border-radius: 10px;
+    background: var(--app-primary-soft);
+}
+.app-filter-options button {
+    box-sizing: border-box;
+    height: 28px;
+    min-height: 0;
+    padding: 3px 10px;
+    line-height: 20px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
     color: var(--app-primary-hover);
+    font: inherit;
+    font-size: .85rem;
+    cursor: pointer;
 }
-
-.dropdown-menu .dropdown-item:not(:disabled):not(.disabled):is(:active, .active) {
-    background-color: var(--app-primary);
-    color: #fff;
-}
-
-/* Prioritaskan palet aplikasi terhadap selector hover bawaan Metronic. */
-#kt_body .btn.btn-primary:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active),
-#kt_body .btn.btn-light-primary:not(:disabled):not(.disabled):is(:hover, :focus, :active, .active),
-#kt_body .show > .btn:is(.btn-primary, .btn-light-primary) {
-    color: #fff !important;
-    background-color: var(--app-primary-hover) !important;
-    border-color: var(--app-primary-hover) !important;
-}
-
-#kt_body .btn:is(.btn-primary, .btn-light-primary):not(:disabled):not(.disabled):is(:hover, :focus, :active, .active) i {
-    color: inherit !important;
-}
+.app-filter-options button[aria-pressed="true"] { background: var(--app-primary); color: #fff; font-weight: 600; }
+.app-filter-options button:hover { background: var(--app-primary-hover); color: #fff; }
+.app-filter-options button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }

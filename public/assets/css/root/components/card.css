@@ -1,42 +1,43 @@
+/* Struktur dasar card: judul, deskripsi, dan isi tanpa garis pemisah. */
 .card.app-card {
-    --app-card-padding: 24px;
+    background: #fff;
+    border: 0;
+    border-radius: 12px;
+    color: var(--app-text, #234a54);
 }
-
 .app-card > .card-header.app-card-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 24px;
+    display: block;
     min-height: 0;
-    padding: var(--app-card-padding);
-    border-bottom: 0;
+    padding: 20px 20px 12px;
+    border: 0;
 }
-
-.app-card-header .app-card-title {
+.app-card-title {
     margin: 0;
-    color: var(--app-text);
     font-size: 1.1rem;
     font-weight: 600;
+    color: var(--app-primary);
 }
-
-.app-card-header .app-card-description {
-    margin: 5px 0 0;
+.app-card-description {
+    margin: 6px 0 0;
+    font-size: .85rem;
     color: #48656d;
+}
+.app-card > .card-body.app-card-body {
+    padding: 12px 20px 20px;
+    border: 0;
     font-size: .85rem;
 }
-
-.app-card-header .app-card-search {
-    width: min(100%, 240px);
-    margin-inline-start: auto;
-}
-
-.app-card > .card-body.app-card-body {
-    padding: var(--app-card-padding);
-    border-top: 0;
-}
-
+.app-card-body > :last-child { margin-bottom: 0; }
 @media (max-width: 575px) {
-    .card.app-card { --app-card-padding: 16px; }
-    .app-card-header .app-card-search { width: 100%; margin-inline-start: 0; }
+    .app-card > .card-header.app-card-header { padding: 16px 16px 10px; }
+    .app-card > .card-body.app-card-body { padding: 10px 16px 16px; }
 }
+
+/* Header card dengan pencarian di kanan. */
+.app-card > .card-header.app-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.app-card-search { width: 240px; max-width: 100%; margin-inline-start: auto; }
+.app-card-search input { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid #d8e9e7; border-radius: 8px; font: inherit; font-size: .85rem; color: var(--app-text); background: #f5f8fa; }
+.app-card-search input:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.app-card-items { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 12px; }
+.app-card-items p { margin: 4px 0 0; }
+@media(max-width:575px) { .app-card-search { width: 100%; margin-inline-start: 0; } }

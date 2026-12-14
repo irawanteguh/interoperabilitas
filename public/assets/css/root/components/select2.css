@@ -1,0 +1,22 @@
+.app-filter-fields select { width: 100%; height: 34px; padding: 6px 10px; border: 1px solid #d8e9e7; border-radius: 8px; background: #fff; color: var(--app-text); font: inherit; font-size: .85rem; }
+
+/* Select2 ringkas, termasuk dropdown yang dipasang di body. */
+.app-filter-fields .select2-container .select2-selection--single {
+    height: 34px; min-height: 34px; padding: 6px 30px 6px 10px;
+    border: 1px solid #d8e9e7; border-radius: 8px; background: #fff;
+}
+.app-filter-fields .select2-container .select2-selection__rendered { padding: 0; line-height: 20px; font-size: .85rem; color: var(--app-text); }
+.app-filter-fields .select2-container .select2-selection__arrow { height: 32px; }
+.app-filter-fields .select2-container:is(.select2-container--open, .select2-container--focus) .select2-selection,
+.app-filter-fields .select2-selection:hover { border-color: var(--app-primary); }
+.select2-container .app-filter-select-dropdown .select2-results__option { font-size: .85rem; color: var(--app-text); }
+.select2-container .app-filter-select-dropdown .select2-results__option.select2-results__option--highlighted {
+    background: var(--app-primary-soft) !important; color: var(--app-primary-hover) !important;
+}
+.select2-container .app-filter-select-dropdown .select2-results__option:is(.select2-results__option--selected, [aria-selected="true"]) {
+    background: var(--app-primary) !important; color: #fff !important;
+}
+.select2-container .app-filter-select-dropdown .select2-results__option.select2-results__option--highlighted:is(.select2-results__option--selected, [aria-selected="true"]) {
+    background: var(--app-primary-hover) !important; color: #fff !important;
+}
+
