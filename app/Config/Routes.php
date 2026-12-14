@@ -9,6 +9,7 @@ $routes->get('/', '\App\Modules\Landingpage\Controllers\Landingpage::index');
 $routes->get('auth/login', '\App\Modules\Auth\Controllers\Auth::login');
 $routes->get('additional/welcomepage', '\App\Modules\Additional\Controllers\Welcomepage::index');
 $routes->get('developer/modules', '\App\Modules\Developer\Controllers\Modules::index');
+$routes->get('developer/modules/get-data', '\App\Modules\Developer\Controllers\Modules::getData');
 $routes->get('developer/component', '\App\Modules\Developer\Controllers\Component::index');
 $routes->post('auth/login', '\App\Modules\Auth\Controllers\Auth::authenticate', ['filter' => 'csrf']);
 $routes->get('monitoring/satusehat', '\App\Modules\Monitoring\Controllers\Satusehat::index');

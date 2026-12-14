@@ -60,3 +60,49 @@
 .developer-modules .modules-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .developer-modules .modules-label > * { display: block; }
 .developer-modules .modules-label small { color: #48656d; }
+
+/* Lingkup katalog Modules; gunakan banner dan card bersama. */
+.developer-modules .modules-search-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.developer-modules .app-data-card-body { font-size: .85rem; }
+.developer-modules .app-data-card .modules-link { color: var(--app-primary); }
+.developer-modules .app-data-card .modules-link:hover { color: var(--app-primary-hover); }
+.developer-modules .app-data-card :is(.modules-icon, .modules-status) { color: var(--app-primary-hover); background: var(--app-primary-soft); }
+.developer-modules .modules-label strong { font-weight: 600; }
+.developer-modules .modules-icon i { color: inherit; }
+.developer-modules .modules-search-form .app-data-card-search { width: 320px; padding: 10px 14px; }
+.developer-modules .modules-search-form .btn-sm { min-height: 34px; padding: 6px 10px; font-size: .85rem; }
+.developer-modules .modules-row { flex-wrap: wrap; }
+@media (max-width: 575px) {
+    .developer-modules .modules-search-form { width: 100%; }
+    .developer-modules .modules-search-form .app-data-card-search { width: 100%; }
+    .developer-modules .modules-label { flex-basis: 55%; }
+}
+
+/* Struktur pohon mengikuti referensi Master Modules. */
+.developer-modules .app-data-card .modules-tree { gap: 12px; }
+.developer-modules .app-data-card .modules-tree li { position: relative; }
+.developer-modules .app-data-card .modules-tree .modules-tree {
+    margin: 12px 0 0 24px; padding-inline-start: 24px; border-inline-start: 4px solid #8db5a7;
+}
+.developer-modules .app-data-card .modules-tree .modules-tree > li::before {
+    content: ''; position: absolute; inset-inline-start: -24px; top: 24px; width: 24px; border-top: 4px solid #8db5a7;
+}
+.developer-modules .app-data-card .modules-row { padding: 10px 12px; gap: 10px; min-height: 48px; border-radius: 6px; }
+.developer-modules .app-data-card .modules-parent-row { background: var(--app-primary-soft); }
+.developer-modules .app-data-card .modules-icon { padding: 0; background: transparent; color: var(--app-primary); }
+.developer-modules .modules-order { order: -1; min-width: 2ch; font-size: .8rem; }
+.developer-modules .modules-label strong { font-size: 1rem; font-weight: 500; }
+.developer-modules .modules-label > small[hidden] { display: none; }
+.developer-modules .modules-label .modules-link { font-size: .8rem; color: #718896; text-decoration: none; }
+.developer-modules .modules-actions { position: relative; flex-shrink: 0; }
+.developer-modules .modules-actions summary { list-style: none; padding: 7px 10px; border-radius: 6px; background: var(--app-primary-soft); color: var(--app-primary); cursor: pointer; font-size: .85rem; }
+.developer-modules .modules-actions summary::after { content: ' ▾'; }
+.developer-modules .modules-actions summary::-webkit-details-marker { display: none; }
+.developer-modules .modules-actions summary:hover { background: var(--app-primary-hover); color: #fff; }
+.developer-modules .modules-actions summary:focus-visible { outline: 2px solid var(--app-primary); }
+.developer-modules .modules-action-panel { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 200px; padding: 12px; background: #fff; box-shadow: 0 8px 24px #234a5426; border-radius: 8px; }
+.developer-modules .modules-action-panel p { margin: 0 0 8px; }
+@media(max-width:575px) {
+    .developer-modules .app-data-card .modules-tree .modules-tree { margin-inline-start: 8px; padding-inline-start: 12px; }
+    .developer-modules .app-data-card .modules-tree .modules-tree > li::before { inset-inline-start: -12px; width: 12px; }
+}

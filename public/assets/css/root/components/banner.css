@@ -1,0 +1,30 @@
+/* Banner pengantar menggunakan palet dan font template. */
+.app-banner {
+    padding: 24px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    background-color: var(--app-primary);
+    background-image: linear-gradient(90deg, rgba(0, 35, 42, .65), rgba(0, 35, 42, .1)), url('../../../media/banners/faq-betawi-scatter.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #fff;
+    overflow-wrap: anywhere;
+}
+.app-banner-title {
+    margin: 0;
+    color: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.app-banner-description {
+    margin: 8px 0 0;
+    font-size: .9rem;
+    font-weight: 400;
+    line-height: 1.7;
+}
+@media (max-width: 575px) {
+    .app-banner { padding: 16px; }
+    .app-banner-title { font-size: 1.25rem; }
+}

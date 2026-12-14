@@ -5,6 +5,7 @@ Dokumentasi mencakup semua komponen yang sudah diminta dan dibuat. Referensi: [D
 | Komponen | Panduan | CSS |
 | --- | --- | --- |
 | Palet warna | [Palet](palette.md) | [template-colors.css](../../public/assets/css/root/general/template-colors.css) |
+| Banner | [Panduan](banner.md) | [banner.css](../../public/assets/css/root/components/banner.css) |
 | Card | [Card](card.md) | [card.css](../../public/assets/css/root/components/card.css) |
 | Card dengan pencarian / kartu tabel | [Kartu tabel](table-card.md) | [table-card.css](../../public/assets/css/root/components/table-card.css) |
 | Card filter | [Filter](filter-card.md) | [filter-card.css](../../public/assets/css/root/components/filter-card.css) |

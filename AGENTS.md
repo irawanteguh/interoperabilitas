@@ -1,47 +1,53 @@
 # Aturan pengembangan Interoperabilitas SATUSEHAT
 
-## Ruang lingkup antarmuka
+Ikuti panduan sesuai bagian yang diubah. Jika pekerjaan mencakup beberapa bagian, baca semua panduan terkait sebelum mengubah kode.
 
-- Buat atau ubah hanya komponen dan CSS yang diminta pengguna secara eksplisit. Jangan menambahkan komponen, variasi, atau interaksi lain tanpa permintaan.
-- Gunakan [Developer → Component](http://localhost/interoperabilitas/developer/component) sebagai contoh komponen yang telah disepakati.
-- Sebelum mengubah komponen, baca [indeks desain](docs/design/README.md) dan panduan komponen terkait. Aturan spesifik disimpan di `docs/design/`; AGENTS.md memuat aturan umum dan tautan referensi.
+## Aturan umum
 
-## Lokasi aset dan palet warna
+- Batasi perubahan pada permintaan pengguna. Pertahankan autentikasi, otorisasi, filter bisnis, dan kontrak yang masih digunakan.
+- Agen hanya boleh membaca database di semua lingkungan. Jangan menjalankan operasi yang mengubah data, skema, hak akses, atau konfigurasi, termasuk melalui endpoint, migration, seeder, job, atau pengujian dengan rollback. Gunakan mock tanpa koneksi database untuk menguji alur tulis. Agen boleh menyiapkan skrip perubahan untuk dijalankan pengguna.
+- Gunakan CodeIgniter 4, indentasi empat spasi, dan hanya impor kelas yang digunakan. Tulis kondisi `if` dan `elseif` beserta kurung pembuka pada satu baris. Tulis setiap pernyataan dalam blok pada baris tersendiri.
+- Gunakan bahasa Indonesia dan identitas Interoperabilitas SATUSEHAT untuk antarmuka. Pertahankan identitas sistem saat mengadaptasi referensi.
 
-- Perubahan gaya UI/UX dilakukan di `public/assets/css/root/`, sedangkan interaksi JavaScript di `public/assets/js/root/`. Perubahan di luar lokasi tersebut hanya mengikuti permintaan eksplisit pengguna.
-- Tempatkan tema umum dan palet warna di `public/assets/css/root/general/`. Gunakan [template-colors.css](public/assets/css/root/general/template-colors.css) sebagai sumber warna bersama.
-- Tempatkan CSS khusus komponen di `public/assets/css/root/components/`. Jangan membuat CSS komponen yang belum diminta.
-- Template memuat CSS general sebelum components secara otomatis. Jangan memuat ulang aset yang sama melalui view atau stylesheet halaman.
-- Gunakan variabel palet bersama untuk warna normal, hover, fokus, dan aktif. Jangan menggandakan definisi palet di CSS komponen.
+## Modular HMVC
 
-## Komponen card
+Ikuti [struktur HMVC dan pola Analisadata](docs/development/hmvc/hmvc.md) untuk fitur halaman. Daftarkan metode HTTP dan target controller di [Routes.php](app/Config/Routes.php).
 
-- Ikuti [panduan card](docs/design/card.md) dan gunakan [card.css](public/assets/css/root/components/card.css).
-- Gunakan struktur header berisi judul serta deskripsi dan body berisi konten. Header dan body tanpa garis pemisah; judul mengikuti warna utama template.
-- Header card menyediakan pencarian di kanan untuk isi yang dapat dicari, sesuai [panduan card](docs/design/card.md). Jangan menambahkan tombol, footer, atau variasi lain kecuali diminta pengguna.
+| Panduan wajib | Aturan utama |
+| --- | --- |
+| [Controllers](docs/development/hmvc/controllers.md) | Turunkan dari `BaseController`. Inisialisasi model bertipe `$md` sekali. Pisahkan `index()` untuk halaman dan `getData()` untuk data. Periksa akses di keduanya. |
+| [Models](docs/development/hmvc/models.md) | Gunakan `Model<Controller>` dan `getData<namaData>()`. Tulis SQL utuh dalam `$query`, satu kolom per baris, gunakan binding dan kembalikan hasil `$recordset` melalui API CI4. |
+| [Views](docs/development/hmvc/views.md) | Gunakan `v_<Controller>.php` dan layout bersama. Deklarasikan `@var`, siapkan nilai cadangan, dan escape nilai dinamis sesuai konteks. Simpan markup hasil dan ID unik di view. |
+| [Script](docs/development/hmvc/script.md) | Simpan fungsi bernama di `public/assets/js/<package>/<halaman>.js`. Ambil URL dari view. Jangan merakit ulang halaman di JavaScript. |
+| [AJAX](docs/development/hmvc/ajax.md) | Gunakan `$.ajax()` dan [standar beforeSend](docs/development/hmvc/ajax.md#standar-beforesend). Tampilkan SweetAlert, kosongkan hasil, atur `aria-busy`, dan pulihkan kontrol setelah selesai. Cegah respons lama menimpa hasil terbaru. |
+| [CSS](docs/development/hmvc/css.md) | Gunakan aset bersama. CSS khusus halaman di `public/assets/css/<package>/<halaman>.css` hanya untuk permintaan eksplisit. |
 
-- Untuk card filter yang diminta pengguna, ikuti [panduan card filter](docs/design/filter-card.md) dan [filter-card.css](public/assets/css/root/components/filter-card.css). Gaya card filter terpisah dari card biasa.
+### Format sederhana endpoint data HMVC
 
-## Komponen kartu tabel
+Baca dan validasi parameter, panggil model, lalu kembalikan `setJSON()` dengan `responCode`, `responHead`, `responDesc`, dan `responResult`. Gunakan `00` untuk hasil tersedia dan `01` dengan `[]` untuk hasil kosong. Tangani kegagalan secara terpisah. Ikuti [kontrak dan contoh controller](docs/development/hmvc/controllers.md#respons-data). Jika hasil berupa HTML dari view, validasi respons sebelum menempatkan `tableresult` pada ID hasil.
 
-- Sebelum membuat atau mengubah kartu tabel, ikuti [panduan kartu tabel](docs/design/table-card.md), [table-card.css](public/assets/css/root/components/table-card.css), dan [table-card.js](public/assets/js/root/table-card.js).
-- Gunakan pola judul dan deskripsi di kiri header serta pencarian berlabel di kanan, dengan tabel di body. Ikuti contoh yang disepakati di Developer → Component.
-- Kolom pertama pada thead dan tbody wajib memakai ps-3; kolom terakhir memakai pe-3. Kolom aksi terakhir tetap text-end. Pertahankan kelas saat DataTables menggambar ulang.
-- Gunakan satu inisialisasi tabel dan handler pencarian, pesan data kosong yang jelas, serta footer jumlah baris, informasi hasil, dan pagination sesuai panduan.
+## REST API
 
-## Margin dan padding
+Sebelum membuat atau mengubah integrasi SATUSEHAT dan runner di `nodejs/`, wajib baca dan ikuti [aturan REST API SATUSEHAT](docs/development/restapi/restapi.md). Panduan ini mencakup query model, controller, pemrosesan batch, payload FHIR, respons upstream, pemulihan duplikat, log, dan format hasil.
 
-- Ikuti ukuran margin, padding, dan gap pada panduan serta CSS komponen. Jangan menetapkan ukuran baru tanpa kebutuhan dari permintaan pengguna.
-- Gunakan padding untuk jarak isi terhadap batas komponen, margin untuk jarak antarkomponen, dan gap untuk jarak antaritem flex atau grid. Hindari jarak ganda yang berlebihan.
-- Samakan padding horizontal header dan body agar judul, deskripsi, serta konten sejajar. Hilangkan margin bawah elemen terakhir body bila tidak diperlukan.
-- Simpan ukuran dan penyesuaian responsif pada CSS komponen bersama. Jangan menggunakan inline style atau utility margin/padding yang menimpa standar komponen. Utility ps-3 dan pe-3 pada kolom tepi tabel merupakan bagian dari standar kartu tabel.
-- Gunakan jarak konsisten untuk komponen sejenis. Jangan memakai margin negatif atau padding tambahan untuk menutupi masalah perataan; perbaiki aturan layout terkait.
-- Periksa jarak pada desktop dan ponsel. Ikuti breakpoint panduan komponen agar konten tidak terpotong atau menimbulkan gulir horizontal halaman.
-- Tampilan tabel tanpa data wajib mengikuti [aturan kondisi kosong](docs/design/table-card.md#tampilan-wajib-saat-data-kosong): ikon dokumen teal, judul "Belum ada data tersedia", dan petunjuk mengubah periode atau filter, semuanya rata tengah.
+## Antarmuka dan aset bersama
 
-## Tipografi judul dan deskripsi
+- Baca [indeks desain](docs/design/README.md) dan panduan komponen terkait. Cocokkan dengan [Developer → Component](http://localhost/interoperabilitas/developer/component). Buat hanya komponen, variasi, CSS, dan interaksi yang diminta. Setiap komponen wajib memiliki panduan di `docs/design/`.
+- Simpan JavaScript bersama di `public/assets/js/root/` dan CSS bersama di `public/assets/css/root/`. Template memuat `general/` sebelum `components/` lalu aset halaman. Hindari pemuatan ganda dan gaya atau skrip inline.
+- Ikuti [palet](docs/design/palette.md) dan gunakan variabel [template-colors.css](public/assets/css/root/general/template-colors.css) untuk warna normal, hover, fokus, aktif, dan terpilih. Simpan CSS per komponen di `public/assets/css/root/components/`.
+- Ikuti padding, margin, gap, dan breakpoint komponen. Sejajarkan header dan body tanpa garis pemisah. Periksa desktop dan ponsel.
+- [Card](docs/design/card.md) dan [kartu tabel](docs/design/table-card.md) memakai judul `1.1rem` bobot 600 warna `var(--app-primary)` dan deskripsi `.85rem` bobot 400 warna `#48656d` dengan jarak atas 6 px. Letakkan [pencarian](docs/design/search.md) di kanan bila konten dapat dicari.
+- Pada `thead` dan `tbody`, gunakan `ps-3` di kolom pertama dan `pe-3` di kolom terakhir. Ratakan aksi terakhir dengan `text-end`. Pertahankan kelas saat tabel digambar ulang dan ikuti [tampilan kosong](docs/design/table-card.md#tampilan-wajib-saat-data-kosong).
+- Gunakan panduan [filter](docs/design/filter-card.md), [Select2](docs/design/select2.md), [pemilih tanggal dan waktu](docs/design/datetime-picker.md), [tombol](docs/design/button.md), [kelompok tombol](docs/design/button-group.md), dan [banner](docs/design/banner.md) sesuai kebutuhan.
 
-- Ukuran, ketebalan, warna, dan jarak judul/deskripsi wajib mengikuti panduan variasi yang digunakan: [card biasa](docs/design/card.md#standar-judul-dan-deskripsi), [card filter](docs/design/filter-card.md#standar-judul-dan-deskripsi), atau [kartu tabel](docs/design/table-card.md#standar-judul-dan-deskripsi).
-- Gunakan ketebalan 600 untuk judul dan 400 untuk deskripsi. Warisi font template; jangan menetapkan font baru atau mengandalkan ukuran heading bawaan.
-- Definisikan tampilan di CSS bersama komponen, tanpa override inline atau utility tipografi yang bertentangan.
-- Judul dan deskripsi card biasa serta kartu tabel wajib seragam: judul 1.1rem, ketebalan 600, warna var(--app-primary); deskripsi .85rem, ketebalan 400, warna #48656d, dengan margin atas 6 px.
+## Font antarmuka wajib
+
+- Seluruh antarmuka wajib menggunakan Poppins melalui stylesheet berikut pada head template bersama:
+
+  ```html
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700" />
+  ```
+
+- View mandiri wajib menggunakan stylesheet yang sama. Jangan mengimpor atau menetapkan font teks antarmuka lain.
+- Judul, deskripsi, tabel, input, Select2, date-time picker, tombol, serta komponen lainnya harus mewarisi Poppins dari template. Jangan memuat stylesheet font berulang pada setiap komponen.
+- Font khusus ikon tetap digunakan untuk ikon sesuai pustakanya.

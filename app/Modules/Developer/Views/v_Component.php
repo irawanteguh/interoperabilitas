@@ -1,4 +1,8 @@
 <main class="py-4">
+    <section class="app-banner" aria-labelledby="component-banner-title">
+        <h1 id="component-banner-title" class="app-banner-title">Komponen Interoperabilitas SATUSEHAT</h1>
+        <p class="app-banner-description">Contoh tampilan dan interaksi komponen dengan warna template yang konsisten.</p>
+    </section>
     <section class="app-data-card" aria-labelledby="example-card-title">
         <div class="app-data-card-header">
             <div>
