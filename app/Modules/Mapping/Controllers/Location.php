@@ -51,6 +51,8 @@ class Location extends BaseController
         }
         $response = (new SatusehatClient())->get('Location/' . $id);
         $resource = json_decode($response->getBody(), true);
+
+
         if ($response->getStatusCode() !== 200 || ($resource['resourceType'] ?? '') !== 'Location' || ($resource['id'] ?? '') !== $id) {
             return $this->response->setStatusCode(502)->setJSON(['responDesc' => 'Data Location tidak dapat dimuat dari SATUSEHAT.']);
         }

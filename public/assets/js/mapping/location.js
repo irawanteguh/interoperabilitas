@@ -122,15 +122,15 @@ $(function () {
                     pageLength: 10,
                     pagingType: "simple_numbers",
                     dom: '<"app-data-scroll"t><"app-data-footer"<"app-data-meta"li>p>',
-                    columnDefs: [{ targets: 0, className: "ps-3" }, { targets: -1, className: "text-end pe-3" }],
+                    columnDefs: [{ targets: 0, className: "ps-3" }, { targets: -1, className: "text-end" }],
                     language: {
-                        lengthMenu: "_MENU_",
-                        info: "Menampilkan _START_–_END_ dari _TOTAL_ lokasi",
-                        infoEmpty: "Menampilkan 0 lokasi",
+                        lengthMenu  : "_MENU_",
+                        info        : "Menampilkan _START_–_END_ dari _TOTAL_ lokasi",
+                        infoEmpty   : "Menampilkan 0 lokasi",
                         infoFiltered: "(dari _MAX_ lokasi)",
-                        paginate: { previous: "Sebelumnya", next: "Berikutnya" },
-                        emptyTable: empty("Belum ada data tersedia", "Ubah periode atau filter untuk melihat data yang tersedia."),
-                        zeroRecords: empty("Tidak ada data yang sesuai", "Ubah kata pencarian untuk melihat data yang tersedia."),
+                        paginate    : { previous: "Sebelumnya", next: "Berikutnya" },
+                        emptyTable  : empty("Belum ada data tersedia", "Ubah periode atau filter untuk melihat data yang tersedia."),
+                        zeroRecords : empty("Tidak ada data yang sesuai", "Ubah kata pencarian untuk melihat data yang tersedia."),
                     },
                 });
                 table.search($("#location-search").val());
