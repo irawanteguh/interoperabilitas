@@ -26,3 +26,4 @@
 .app-data-footer .page-link:hover { background: var(--app-primary-soft); color: var(--app-primary-hover); }
 .app-data-footer .page-item.disabled .page-link { color: #879ba4; }
 @media(max-width:575px) { .app-data-card { padding: 16px; } .app-data-card-search { width: 100%; } .app-data-footer { align-items: flex-start; flex-direction: column; } }
+#location-table .location-tree-icon { color: var(--app-primary); }

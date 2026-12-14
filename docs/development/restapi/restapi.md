@@ -5,7 +5,10 @@ Bagian ini berlaku untuk integrasi REST API SATUSEHAT dan runner di `nodejs/`.
 ## Referensi integrasi SATUSEHAT
 
 - Saat membuat atau mengubah integrasi SATUSEHAT, rujuk modul yang sesuai dengan layanan untuk memeriksa alur pengiriman, field wajib, terminologi, dan referensi antar-resource FHIR. [Playbook SATUSEHAT Kementerian Kesehatan](https://satusehat.kemkes.go.id/platform/docs/id/playbook/)
-- Gunakan koleksi Postman di `public/assets/collection/` sebagai referensi lokal untuk contoh request, payload, dan respons sesuai layanan.
+- Buka [koleksi Postman lokal](../../../public/assets/collection/). Pada koleksi **FHIR Resource - Contoh Penggunaan**, gunakan folder `O-Auth2` untuk contoh autentikasi, `Resource` untuk operasi FHIR, dan `Error Response` untuk contoh kesalahan.
+- Pilih request yang sesuai dengan tindakan. Misalnya, pada `Resource → Location` tersedia Create, Search by Identifier, Search by Name, Search by OrgID, By ID, Update, dan Patch. Cocokkan metode HTTP, path, parameter pencarian, dan bentuk payload dengan operasi yang akan dibuat.
+- Gunakan modul layanan resmi untuk menentukan elemen wajib, sistem terminologi, dan hubungan antar-resource. Jika contoh Postman berbeda atau belum mencakup layanan tersebut, gunakan ketentuan resmi yang berlaku dan sebutkan perbedaannya saat melaporkan perubahan.
+- Ambil token, identifier, dan referensi resource dari konfigurasi atau data environment yang sesuai. Gunakan nilai contoh hanya sebagai ilustrasi. Untuk verifikasi alur tulis, gunakan mock sesuai aturan akses database proyek.
 
 ## Penamaan file JavaScript resource SATUSEHAT
 

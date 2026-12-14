@@ -59,3 +59,10 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
 });
 
 $routes->post('developer/modules/update', '\App\Modules\Developer\Controllers\Modules::updateCatalog', ['filter' => 'hmvcSession:json']);
+
+$routes->get('mapping/location', '\App\Modules\Mapping\Controllers\Location::index', ['filter' => 'hmvcSession']);
+$routes->get('mapping/location/get-data', '\App\Modules\Mapping\Controllers\Location::getDatalocation', ['filter' => 'hmvcSession:json']);
+
+$routes->post('mapping/location/update', '\App\Modules\Mapping\Controllers\Location::updateLocation', ['filter' => 'hmvcSession:json']);
+
+$routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Location::resource', ['filter' => 'hmvcSession:json']);
