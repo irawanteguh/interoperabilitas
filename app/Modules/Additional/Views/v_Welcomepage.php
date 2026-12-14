@@ -1,11 +1,10 @@
 <?php
 /** @var string $accountName Nama pengguna yang sudah masuk. */
+$accountName = $accountName ?? '';
 ?>
-<main>
-    <section class="app-geometric-banner app-module-banner d-flex align-items-center p-6 mb-6">
-        <div class="app-banner-heading">
-            <h1>Selamat datang, <?= esc($accountName) ?></h1>
-            <p>Kelola integrasi data layanan kesehatan melalui Interoperabilitas SATUSEHAT.</p>
-        </div>
+<main class="py-4">
+    <section class="app-banner" aria-labelledby="welcome-title">
+        <h1 class="app-banner-title" id="welcome-title">Selamat datang<?= $accountName !== '' ? ', ' . esc($accountName) : '' ?></h1>
+        <p class="app-banner-description">Kelola integrasi data layanan kesehatan melalui Interoperabilitas SATUSEHAT.</p>
     </section>
 </main>
