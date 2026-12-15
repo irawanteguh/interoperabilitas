@@ -1,0 +1,11 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Lindungi direktori internal saat proyek berada langsung di document root.
+    RewriteRule ^(?:app|vendor|writable|nodejs|docs|tests|\.git|\.env)(?:/|$) - [F,L,NC]
+
+    # Teruskan URL aplikasi dan aset ke direktori publik tanpa redirect browser.
+    RewriteRule ^(?!public(?:/|$))(.*)$ public/$1 [L]
+</IfModule>
