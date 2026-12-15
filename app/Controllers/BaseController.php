@@ -56,7 +56,7 @@ abstract class BaseController extends Controller
         // Do Not Edit This Line
         parent::initController($request, $response, $logger);
 
-        if ($request instanceof IncomingRequest && $request->getUri()->getSegment(1) !== 'restapi') {
+        if ($request instanceof IncomingRequest && $request->getUri()->getSegment(1) !== 'restapi' && implode('/', $request->getUri()->getSegments()) !== 'monitoring/satusehat') {
             $this->prepareNavigation();
         }
     }
