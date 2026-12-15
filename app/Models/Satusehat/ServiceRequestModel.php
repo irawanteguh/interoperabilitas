@@ -208,7 +208,7 @@ class ServiceRequestModel extends Model
             FETCH FIRST 10 ROWS ONLY
         SQL;
 
-        return $this->db->query($query, [$environment, $environment])->getResult();
+        return $this->db->query($query, [$environment])->getResult();
     }
 
 }
