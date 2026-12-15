@@ -36,6 +36,8 @@ Baca dan validasi parameter, panggil model, lalu kembalikan `setJSON()` dengan `
 
 ## REST API
 
+- Dilarang menggunakan `ROWID` dan `ROW_NUMBER()` dalam query model. Pembatasan hasil hanya menggunakan `FETCH FIRST ... ROWS ONLY` setelah `ORDER BY` sesuai kebutuhan query. Ikuti [panduan query SATUSEHAT](docs/development/restapi/restapi.md#penulisan-query-model-satusehat).
+
 Untuk setiap perubahan integrasi SATUSEHAT, buka [Playbook resmi Kemenkes](https://satusehat.kemkes.go.id/platform/docs/id/playbook/) dan pilih modul layanan yang dikerjakan. Cocokkan operasinya dengan contoh di [koleksi Postman lokal](public/assets/collection/). Jika contoh berbeda dari panduan resmi yang berlaku, ikuti panduan resmi dan catat perbedaannya. Rincian penggunaan kedua sumber ada di [panduan referensi integrasi](docs/development/restapi/restapi.md#referensi-integrasi-satusehat).
 
 Sebelum membuat atau mengubah integrasi SATUSEHAT dan runner di `nodejs/`, wajib baca dan ikuti [aturan REST API SATUSEHAT](docs/development/restapi/restapi.md). Panduan ini mencakup query model, controller, pemrosesan batch, payload FHIR, respons upstream, pemulihan duplikat, log, dan format hasil.

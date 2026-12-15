@@ -386,9 +386,9 @@ class ObservationModel extends Model
     {
         $query = <<<'SQL'
             SELECT
-                W.LOKASI_ID,
-                B.PASIEN_ID,
-                B.EPISODE_ID,
+                A.LOKASI_ID,
+                A.PASIEN_ID,
+                A.EPISODE_ID,
                 B.TRANS_CO,
                 B.TEST_ID,
                 A.IHS_ID,
@@ -416,8 +416,9 @@ class ObservationModel extends Model
                 AND B.EPISODE_ID = A.EPISODE_ID
 
             JOIN SR01_WORKLIST_RAD_DT W
-                ON W.LOKASI_ID = '001'
+                ON W.LOKASI_ID = A.LOKASI_ID
                 AND W.AKTIF = '1'
+                AND W.PASIEN_ID = A.PASIEN_ID
                 AND W.EPISODE_ID = B.EPISODE_ID
                 AND W.TRANS_CO = B.TRANS_CO
                 AND W.TEST_ID = B.TEST_ID
