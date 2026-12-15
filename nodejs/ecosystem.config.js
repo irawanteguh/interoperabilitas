@@ -17,6 +17,13 @@ module.exports = {
             instances: 1,
         },
         {
+            name: 'interoperabilitas-patient-notfound',
+            cwd: __dirname,
+            script: './patient_notfound.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
             name: 'interoperabilitas-patient-ri',
             cwd: __dirname,
             script: './patient_ri.js',

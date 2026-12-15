@@ -14,43 +14,14 @@ class PatientModel extends Model
                 A.PASIEN_ID,
                 A.NO_IDENTITAS,
                 A.NAMA,
-                A.SATUSEHAT_ID,
-                B.JENIS_EPISODE,
-                MAX(B.TGL_KELUAR) AS TGLKELUAR,
-
-                CASE
-                    WHEN A.SATUSEHAT_ID IN ('X', 'NOT FOUND')
-                    THEN DBMS_RANDOM.VALUE
-                    ELSE 1
-                END AS SORT_ORDER
-
+                DBMS_RANDOM.VALUE AS SORT_ORDER
             FROM SR01_GEN_PASIEN_MS A
-
-            JOIN SR01_KEU_EPISODE B
-                ON B.LOKASI_ID = A.LOKASI_ID
-                AND B.PASIEN_ID = A.PASIEN_ID
-                AND B.STATUS_EPISODE = '55'
-
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
-                AND (
-                    A.SATUSEHAT_ID IS NULL
-                    OR A.SATUSEHAT_ID IN ('X', 'NOT FOUND')
-                )
+                AND A.SATUSEHAT_ID IS NULL
                 AND A.NO_IDENTITAS IS NOT NULL
                 AND REGEXP_LIKE(A.NO_IDENTITAS, '^[0-9]{16}$')
-
-            GROUP BY
-                A.PASIEN_ID,
-                A.NO_IDENTITAS,
-                A.NAMA,
-                A.SATUSEHAT_ID,
-                B.JENIS_EPISODE
-
-            ORDER BY
-                JENIS_EPISODE ASC,
-                SORT_ORDER DESC,
-                TGLKELUAR DESC
+            ORDER BY SORT_ORDER ASC
             FETCH FIRST 50 ROWS ONLY
         ";
 
@@ -62,6 +33,32 @@ class PatientModel extends Model
         $recordset = $recordset->getResult();
 
         return $recordset;
+    }
+
+    public function getdatapasiennotfound(): array
+    {
+        $query = "
+            SELECT
+                A.PASIEN_ID,
+                A.NO_IDENTITAS,
+                A.NAMA,
+                DBMS_RANDOM.VALUE AS SORT_ORDER
+            FROM SR01_GEN_PASIEN_MS A
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.SATUSEHAT_ID IN ('X', 'NOT FOUND')
+                AND A.NO_IDENTITAS IS NOT NULL
+                AND REGEXP_LIKE(A.NO_IDENTITAS, '^[0-9]{16}$')
+            ORDER BY SORT_ORDER ASC
+            FETCH FIRST 50 ROWS ONLY
+        ";
+
+        $recordset = $this->db->query($query);
+        if ($recordset === false) {
+            throw new RuntimeException('Query getdatapasiennotfound gagal dijalankan.');
+        }
+
+        return $recordset->getResult();
     }
 
     public function datapasienrawatinap(string $environment): array

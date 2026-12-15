@@ -31,6 +31,14 @@ class GetPatient extends BaseController
         return $this->processBatch($resultmodels, 'Tidak ada pasien yang perlu diproses.');
     }
 
+    public function PatientByNIKNotFound(): ResponseInterface
+    {
+        $this->response->setHeader('Cache-Control', 'no-store');
+        $resultmodels = $this->patientModel->getdatapasiennotfound();
+
+        return $this->processBatch($resultmodels, 'Tidak ada pasien yang perlu dicari ulang.');
+    }
+
     public function PatientByNIKRI(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');

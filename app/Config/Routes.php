@@ -32,6 +32,7 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
 
     $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
     $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
+    $routes->post('patientnotfound', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIKNotFound');
     $routes->post('patientri', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIKRI');
     $routes->post('encounterrj', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRJ');
     $routes->post('immunizationrj', 'Restapi\Satusehat\Immunization\PostImmunization::ImmunizationRJ');
@@ -68,3 +69,6 @@ $routes->post('mapping/location/room/create', '\App\Modules\Mapping\Controllers\
 $routes->post('mapping/location/update', '\App\Modules\Mapping\Controllers\Location::updateLocation', ['filter' => 'hmvcSession:json']);
 
 $routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Location::getDatalocationdetail', ['filter' => 'hmvcSession:json']);
+
+$routes->get('dashboard/dashboard', '\App\Modules\Dashboard\Controllers\Dashboard::index', ['filter' => 'hmvcSession']);
+$routes->get('dashboard/dashboard/get-data', '\App\Modules\Dashboard\Controllers\Dashboard::getDataEncounter', ['filter' => 'hmvcSession:json']);
