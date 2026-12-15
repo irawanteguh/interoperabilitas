@@ -160,7 +160,7 @@ class PostMedication extends BaseController
                 $resource,
                 $responsecode,
                 $this->environment,
-                '1',
+                (string) $listdata->JENIS,
                 $getUrl
             );
 
