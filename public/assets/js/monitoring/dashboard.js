@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const layoutResize = new ResizeObserver(resizeResourceCharts);
-    layoutResize.observe(dashboard.querySelector('.satusehat-banner'));
+    layoutResize.observe(dashboard.querySelector('.app-banner'));
     layoutResize.observe(activity);
     layoutResize.observe(dashboard.querySelector('.satusehat-resources-heading'));
     window.addEventListener('resize', resizeResourceCharts);

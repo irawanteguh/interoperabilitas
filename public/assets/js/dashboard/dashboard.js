@@ -52,4 +52,51 @@ $(function () {
         });
     }
     getDataEncounter();
+    function getDataPatientMapping() {
+        const target = $("#patient-mapping-chart");
+        const status = $("#patient-mapping-message");
+        $.ajax({
+            url: target.data("source"),
+            type: "GET",
+            dataType: "json",
+            beforeSend: function () {
+                target.empty().attr("aria-busy", "true");
+            },
+            success: function (response) {
+                const row = response.responResult?.[0];
+                if (response.responCode !== "00" || !row) {
+                    status.text("Data progres mapping pasien tidak tersedia.");
+                    return;
+                }
+                const series = [row.BELUM, row.SUDAH, row.NOTFOUND].map(Number);
+                if (series.some(value => !Number.isFinite(value) || value < 0)) {
+                    status.text("Respons progres mapping pasien tidak valid.");
+                    return;
+                }
+                const total = series.reduce((sum, value) => sum + value, 0);
+                if (total === 0) {
+                    status.text("Belum ada data pasien tersedia.");
+                    return;
+                }
+                const style = getComputedStyle(document.documentElement);
+                new ApexCharts(target[0], {
+                    chart: { type: "pie", height: 360, fontFamily: "inherit", toolbar: { show: false } },
+                    labels: ["Belum mapping", "Sudah mapping", "Not found"],
+                    series: series,
+                    colors: ["#805800", style.getPropertyValue("--app-primary").trim(), "#A63C45"],
+                    legend: { position: "bottom" },
+                    tooltip: { y: { formatter: value => new Intl.NumberFormat("id-ID").format(value) + " pasien" } },
+                    responsive: [{ breakpoint: 576, options: { chart: { height: 320 } } }],
+                }).render();
+                status.text("Total " + new Intl.NumberFormat("id-ID").format(total) + " pasien aktif.");
+            },
+            error: function (xhr) {
+                status.text(xhr.responseJSON?.responDesc || "Progres mapping pasien gagal dimuat.");
+            },
+            complete: function () {
+                target.removeAttr("aria-busy");
+            },
+        });
+    }
+    getDataPatientMapping();
 });

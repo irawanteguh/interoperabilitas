@@ -72,3 +72,4 @@ $routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Loca
 
 $routes->get('dashboard/dashboard', '\App\Modules\Dashboard\Controllers\Dashboard::index', ['filter' => 'hmvcSession']);
 $routes->get('dashboard/dashboard/get-data', '\App\Modules\Dashboard\Controllers\Dashboard::getDataEncounter', ['filter' => 'hmvcSession:json']);
+$routes->get('dashboard/dashboard/patient-mapping', '\App\Modules\Dashboard\Controllers\Dashboard::getDataPatientMapping', ['filter' => 'hmvcSession:json']);

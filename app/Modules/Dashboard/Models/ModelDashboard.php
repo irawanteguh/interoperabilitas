@@ -6,6 +6,21 @@ use CodeIgniter\Model;
 
 class ModelDashboard extends Model
 {
+    public function getDataPatientMapping(): array
+    {
+        $query = "
+            SELECT
+                COUNT(CASE WHEN A.SATUSEHAT_ID IS NULL THEN 1 END) AS BELUM,
+                COUNT(CASE WHEN A.SATUSEHAT_ID IS NOT NULL AND A.SATUSEHAT_ID NOT IN ('X', 'NOT FOUND') THEN 1 END) AS SUDAH,
+                COUNT(CASE WHEN A.SATUSEHAT_ID IN ('X', 'NOT FOUND') THEN 1 END) AS NOTFOUND
+            FROM SR01_GEN_PASIEN_MS A
+            WHERE A.LOKASI_ID = ?
+                AND A.AKTIF = '1'
+        ";
+        $recordset = $this->db->query($query, ['001']);
+        return $recordset->getResultArray();
+    }
+
     public function getDataEncounter(): array
     {
         $query = "

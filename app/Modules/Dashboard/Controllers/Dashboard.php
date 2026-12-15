@@ -24,6 +24,17 @@ class Dashboard extends BaseController
         );
     }
 
+    public function getDataPatientMapping(): ResponseInterface
+    {
+        $result = $this->md->getDataPatientMapping();
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON([
+            'responCode' => $result ? '00' : '01',
+            'responHead' => $result ? 'success' : 'info',
+            'responDesc' => $result ? 'Data Ditemukan' : 'Data Tidak Ditemukan',
+            'responResult' => $result,
+        ]);
+    }
+
     public function getDataEncounter(): ResponseInterface
     {
         $result = $this->md->getDataEncounter();

@@ -6,11 +6,11 @@ $slides = array_chunk($tables, 6, true);
 $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' => 'Pemetaan Praktisi'];
 ?>
 <main class="satusehat-monitor container-fluid px-0 px-md-6 px-xl-8 py-0" lang="id">
-    <header class="satusehat-banner app-geometric-banner app-module-banner text-white d-flex flex-column justify-content-center px-4 px-lg-6 py-2">
+    <header class="satusehat-banner app-banner mb-0 flex-shrink-0" aria-labelledby="monitoring-satusehat-title">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
             <div class="app-banner-heading">
-                <h1 class="mb-2">Monitoring SATUSEHAT</h1>
-                <p class="mb-0">Aktivitas integrasi · <strong><?= esc($environment) ?></strong></p>
+                <h1 id="monitoring-satusehat-title" class="app-banner-title">Monitoring SATUSEHAT</h1>
+                <p class="app-banner-description">Aktivitas integrasi · <strong><?= esc($environment) ?></strong></p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <div class="satusehat-countdown d-none" data-refresh-countdown>

@@ -37,7 +37,7 @@ class Satusehat extends BaseController
             : base_url();
         $assetUrl = static fn (string $path): string => $assetRoot . $path;
 
-        return $this->response->setBody(view('template/dashboard-light-aside', [
+        return $this->response->setBody(view('template/dashboard-light-blank', [
             'documentTitle' => 'Monitoring SATUSEHAT',
             'assetUrl' => $assetUrl,
             'pageStyles' => ['assets/css/monitoring/dashboard.css'],
