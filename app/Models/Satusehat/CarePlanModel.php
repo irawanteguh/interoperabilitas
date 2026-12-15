@@ -45,7 +45,7 @@ class CarePlanModel extends Model
                         AND C.STATUS = 'Success'
                 )
 
-            GROUP BY A.LOKASI_ID, A.PASIEN_ID, A.EPISODE_ID, A.DOKTER_ID, A.RESOURCE_ID
+            GROUP BY A.LOKASI_ID, A.PASIEN_ID, A.EPISODE_ID, A.DOKTER_ID, A.RESOURCE_ID, A.IHS_ID, A.NAME
             ORDER BY CREATED_DATE DESC, ENCOUNTER_ID ASC
             FETCH FIRST 10 ROWS ONLY
         SQL;
