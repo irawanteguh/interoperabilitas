@@ -123,6 +123,36 @@ foreach ($resultmodels as $listdata) {
 
 ## Referensi production dan development
 
+- Khusus `EncounterRIANC()`, gunakan EOCID dari query langsung sebagai EpisodeOfCare/{EOCID}. Jangan melakukan GET EpisodeOfCare atau mengulang pemeriksaan pasien EpisodeOfCare di controller. Referensi pasien tetap mengikuti blok production dan development.
+
+- Patient newborn membaca `IS_KEMBAR` sebagai `F` atau `T`. Endpoint create newborn meminta `multipleBirthInteger`: kirim `0` untuk `F`. Untuk `T`, gunakan urutan lahir bayi kembar yang tersedia dari sumber data, mulai dari `1`. Jangan mengasumsikan semua bayi kembar berurutan `1`. Jika urutan belum tersedia, hasilkan `Check Failed` sebelum POST. Nilai IS_KEMBAR kosong atau tidak dikenal juga menghasilkan `Check Failed`.
+
+- Pada development Patient newborn, isi juga `AYAH_NO_IDENTITAS` pada salinan data item dengan `SatusehatSandboxFixtures::getRandomPatient()['nik']`. NIK ayah tetap mengikuti kolom query pada production. Payload Patient newborn yang disediakan menggunakan identifier NIK ibu dan KK. Penggunaan NIK ayah dalam resource hubungan keluarga mengikuti spesifikasi resource terkait.
+
+- Pada `PostPatient::PatientNewborn()`, production memakai NIK ibu dari query, sedangkan development memakai `SatusehatSandboxFixtures::getRandomPatient()['nik']`. Pilih sekali per item melalui `if (! $this->isDevelopment)` dan gunakan NIK yang sama untuk payload `nik-ibu`, validasi, pencarian ibu, serta pencarian newborn.
+
+- Untuk pembuatan Encounter, siapkan referensi melalui blok `if (! $this->isDevelopment)` berikut sebelum menyusun payload. Production memakai hasil query, sedangkan development memakai fixture pasien dan praktisi serta lokasi sandbox. Gunakan nilai `$data` tersebut dalam payload. Jika membawa EpisodeOfCare, pastikan pasien pada EpisodeOfCare sesuai dengan pasien yang dipakai dalam payload. Jika berbeda, hentikan pemrosesan item dengan `Check Failed`.
+
+```php
+if (! $this->isDevelopment) {
+    $data['patient']['id']        = $listdata->PATIENTID;
+    $data['patient']['mr']        = $listdata->PATIENTMR;
+    $data['patient']['name']      = $listdata->PATIENTNAME;
+    $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+    $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+    $data['location']['id']       = $listdata->LOCATIONID;
+    $data['location']['name']     = $listdata->LOCATIONNAME;
+} else {
+    $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
+    $data['patient']['mr']        = '123456';
+    $data['patient']['name']      = $listdata->PATIENTNAME;
+    $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+    $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+    $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
+    $data['location']['name']     = $listdata->LOCATIONNAME;
+}
+```
+
 - Isi referensi lokal atau fixture yang sudah tersedia ke `$data` tepat setelah `$result['upstream_status'] = null;`. Gunakan nilai dari `$listdata` pada production dan fixture SATUSEHAT pada development. Untuk referensi yang wajib berasal dari resource upstream, isi setelah respons GET lolos validasi. Aturan khusus pasien dari Encounter di bawah berlaku pada kedua environment.
 - Ambil ID pasien dan praktisi sandbox melalui `SatusehatSandboxFixtures`. Jika payload memakai nomor rekam medis atau lokasi di development, gunakan nomor rekam medis dan ID lokasi uji yang ditetapkan untuk layanan tersebut. Isi setiap field `$data` pada satu baris dan gunakan nilainya saat menyusun field atau referensi terkait di `$body`.
 
@@ -269,6 +299,14 @@ if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? n
 ```
 
 ## Penyimpanan log resource
+
+- Encounter INC bayi memakai POST `restapi/satusehat/encounterinc`, `PostEncounter::EncounterINC()`, `EncounterModel::kunjunganinc()`, dan log Encounter `JENIS = '5'`. Ikuti payload pengguna: status `arrived`, kelas `AMB`, serviceType SNOMED `840586005`, serta extension ServiceClass reguler dan kelas-tetap. Query tetap memilih episode jenis I sesuai permintaan pengguna. Gunakan EOCID Neonate langsung dari query tanpa GET. IHS bayi memakai data query pada kedua environment agar konsisten dengan Patient newborn dan EOC Neonate. Development memakai fixture praktisi dan lokasi sandbox. Kandidat dibatasi `FETCH FIRST 10 ROWS ONLY` dan mengecualikan log aktif jenis 5 pada environment yang sama.
+
+- EpisodeOfCare Neonate memakai POST `restapi/satusehat/eocneonate`, `PostEoc::EocNeonate()` dan `EocModel::episodeNeonate()`. Identifier memakai `NOMOR_KODE`, referensi Patient memakai `SR01_MED_LOGIN_BAYI.IHS_ID`, dan log disimpan melalui `saveEoc(PASIEN_ID, resource, 'Neonate', environment)` ke `SR01_SATUSEHAT_EOC`. Waktu mulai memakai tanggal lahir bayi jika tersedia, dengan CREATED_DATE sebagai cadangan, dikonversi dari WIB ke UTC. Ambil satu kandidat yang belum memiliki log Neonate aktif pada environment yang sama. Referensi IHS bayi dipertahankan pada development karena berasal dari pembuatan Patient newborn di environment tersebut.
+
+- Patient newborn memakai POST `restapi/satusehat/patientnewborn`, `PostPatient::PatientNewborn()`, dan `PatientModel::datapasiennewborn()`. Kandidat berasal dari `SR01_MED_LOGIN_BAYI` dengan filter permintaan pengguna dan `FETCH FIRST 10 ROWS ONLY`. Payload memakai NIK ibu dan KK, nama bayi, tanggal lahir, serta field opsional yang tersedia. Jangan menyalin nilai contoh telepon, agama, atau wilayah. Nama bayi, tanggal lahir, dan NIK ibu yang valid wajib tersedia sebelum POST. Pemeriksaan keberadaan ibu ditangani oleh EXISTS pada datapasiennewborn(); jangan mengulang findPatient() untuk ibu di controller. Cari ulang newborn melalui `SatusehatResourceRecovery::findPatientNewborn()` berdasarkan NIK ibu, nama dan tanggal lahir, serta terima hanya hasil unik dan lengkap. Setelah respons Patient valid, simpan ID melalui `updatepatientnewborn()` ke `SR01_MED_LOGIN_BAYI.IHS_ID` berdasarkan lokasi 001 dan PASIEN_ID. Jangan menimpa ID yang sudah terisi. Agen hanya menguji menggunakan mock, tanpa menjalankan endpoint atau update database.
+
+- Encounter rawat inap ANC memakai `PostEncounter::EncounterRIANC()`, endpoint POST `restapi/satusehat/encounterrianc`, model `kunjunganrawatinapanc()`, dan log Encounter `JENIS = '4'`. Status awal `in-progress`, kelas `IMP`, service type `186`. Kandidat mengikuti data ibu pada `SR01_MED_LOGIN_BAYI` dan mengecualikan log aktif jenis `3` atau `4` pada environment yang sama. Episode kehamilan ANC bersifat opsional mengikuti query pengguna dan disertakan langsung dari EOCID tanpa GET tambahan. Referensi pasien, praktisi, dan lokasi mengikuti aturan production dan development di atas. EncounterRIANC memakai EOCID hasil query secara langsung.
 
 - Pada tabel log ImagingStudy (`SR01_SATUSEHAT_TRANS_IMAGINGSTUDY`), gunakan `JENIS = '1'` untuk `ImagingStudyRAD`. Identifier menggunakan accession number `SR01_WORKLIST_RAD_DT.TRANS_RAD`. Modality berasal dari `SR01_SATUSEHAT_MAPPING_RAD.MODALITY_CODE`.
 

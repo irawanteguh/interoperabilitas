@@ -36,6 +36,423 @@ class PostEncounter extends BaseController
         $this->organizationId = (new Satusehat())->organizationId;
     }
 
+    public function EncounterINC(): ResponseInterface
+    {
+        $this->response->setHeader('Cache-Control', 'no-store');
+        $resultmodels = $this->encounterModel->kunjunganinc($this->environment);
+        if ($resultmodels === []) {
+            return $this->response->setJSON([
+                'message' => 'Tidak ada Encounter INC bayi yang perlu diproses.',
+                'results' => [],
+            ]);
+        }
+
+        $batchResults = [];
+        $processed = [];
+        foreach ($resultmodels as $listdata) {
+            if (isset($processed[$listdata->EPISODE_ID])) {
+                continue;
+            }
+            $processed[$listdata->EPISODE_ID] = true;
+            $result = [];
+            $body = [];
+            $data = [];
+            $result['episode_id'] = $listdata->EPISODE_ID;
+            $result['resource_type'] = 'Encounter';
+            $result['satusehat_id'] = null;
+            $result['upstream_status'] = null;
+
+            if (! $this->isDevelopment) {
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = $listdata->LOCATIONID;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
+            } else {
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
+                $data['location']['name']     = $listdata->LOCATIONNAME;
+            }
+
+            if (strtotime($listdata->PERIODSTART ?? '') === false || empty($data['location']['id'])) {
+                $result['status'] = 'Check Failed';
+                $result['message'] = 'Waktu masuk atau lokasi INC bayi belum valid.';
+                $batchResults[] = $result;
+                continue;
+            }
+
+            $body['resourceType'] = 'Encounter';
+            $body['identifier'] = [
+                [
+                    'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $this->organizationId,
+                    'value' => $listdata->EPISODE_ID,
+                ],
+            ];
+            if (! empty($listdata->EOCID)) {
+                // $body['episodeOfCare'] = [
+                //     [
+                //         'reference' => 'EpisodeOfCare/' . $listdata->EOCID,
+                //     ],
+                // ];
+            }
+            $body['status'] = 'arrived';
+            $body['class'] = [
+                'system' => 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
+                'code' => 'AMB',
+                'display' => 'ambulatory',
+            ];
+            $body['serviceType'] = [
+                'coding' => [
+                    [
+                        'system' => 'http://snomed.info/sct',
+                        'code' => '840586005',
+                        'display' => 'Neonatal service',
+                    ],
+                ],
+            ];
+            $body['subject'] = [
+                'reference' => 'Patient/' . $data['patient']['id'],
+                'display' => $data['patient']['name'],
+            ];
+            $body['participant'] = [
+                [
+                    'type' => [
+                        [
+                            'coding' => [
+                                [
+                                    'system' => 'http://terminology.hl7.org/CodeSystem/v3-ParticipationType',
+                                    'code' => 'ATND',
+                                    'display' => 'attender',
+                                ],
+                            ],
+                        ],
+                    ],
+                    'individual' => [
+                        'reference' => 'Practitioner/' . $data['practitioner']['id'],
+                        'display' => $data['practitioner']['name'],
+                    ],
+                ],
+            ];
+            $body['period'] = [
+                'start' => $listdata->PERIODSTART,
+            ];
+            $body['location'] = [
+                [
+                    'location' => [
+                        'reference' => 'Location/' . $data['location']['id'],
+                        'display' => $data['location']['name'],
+                    ],
+                ],
+            ];
+            $body['location'][0]['extension'] = [
+                [
+                    'url' => 'https://fhir.kemkes.go.id/r4/StructureDefinition/ServiceClass',
+                    'extension' => [
+                        [
+                            'url' => 'value',
+                            'valueCodeableConcept' => [
+                                'coding' => [
+                                    [
+                                        'system' => 'http://terminology.kemkes.go.id/CodeSystem/locationServiceClass-Outpatient',
+                                        'code' => 'reguler',
+                                        'display' => 'Kelas Reguler',
+                                    ],
+                                ],
+                            ],
+                        ],
+                        [
+                            'url' => 'upgradeClassIndicator',
+                            'valueCodeableConcept' => [
+                                'coding' => [
+                                    [
+                                        'system' => 'http://terminology.kemkes.go.id/CodeSystem/locationUpgradeClass',
+                                        'code' => 'kelas-tetap',
+                                        'display' => 'Kelas Tetap Perawatan',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ];
+            $body['statusHistory'] = [
+                [
+                    'status' => 'arrived',
+                    'period' => [
+                        'start' => $listdata->PERIODSTART,
+                    ],
+                ],
+            ];
+            $body['serviceProvider'] = [
+                'reference' => 'Organization/' . $this->organizationId,
+            ];
+
+            $response = $this->satusehatClient->post('Encounter', $body);
+            $responsecode = $response->getStatusCode();
+            $resource = json_decode($response->getBody());
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $batchResults[] = $result;
+                break;
+            }
+            $result['upstream_status'] = $responsecode;
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($resource);
+            }
+
+            $isDuplicate = false;
+            $messages = [];
+            $issues = $resource->issue ?? [];
+            foreach (is_array($issues) ? $issues : [] as $issue) {
+                $messages[] = trim(($issue->details->text ?? $issue->code ?? '') . ' ' . ($issue->diagnostics ?? ''));
+                if (($issue->code ?? '') === 'duplicate') {
+                    $isDuplicate = true;
+                }
+            }
+            $getUrl = null;
+            if ($isDuplicate) {
+                $lookup = null;
+                $existing = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                $lookupStatus = $lookup->getStatusCode();
+                if ($lookupStatus === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+                $result['upstream_status'] = $lookupStatus;
+                if ($existing === null || ($existing->subject->reference ?? '') !== $body['subject']['reference'] || ($existing->class->code ?? '') !== 'AMB') {
+                    $result['status'] = 'Check Failed';
+                    $result['message'] = 'Encounter rawat inap belum ditemukan secara unik untuk pasien yang sama.';
+                    $batchResults[] = $result;
+                    continue;
+                }
+                $resource = $existing;
+                $responsecode = $lookupStatus;
+                $getUrl = $this->satusehatClient->getLastGetUrl($lookup);
+            }
+            if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? '') !== 'Encounter' || empty($resource->id)) {
+                $result['status'] = 'Upstream Error';
+                $result['message'] = 'Pengiriman Encounter INC bayi gagal. HTTP ' . $responsecode . '. ' . substr(implode(' | ', $messages), 0, 150);
+                $batchResults[] = $result;
+                continue;
+            }
+            $saved = $this->resourceLogModel->saveResource(
+                $listdata,
+                $body,
+                $resource,
+                $responsecode,
+                $this->environment,
+                '5',
+                $getUrl
+            );
+            $result['status'] = $saved ? 'Success' : 'Log Failed';
+            $result['message'] = $saved ? 'Encounter INC bayi tersedia dan log tersimpan.' : 'Encounter tersedia, tetapi log gagal tersimpan. Periksa sebelum mengirim ulang.';
+            $result['satusehat_id'] = $resource->id;
+            $batchResults[] = $result;
+        }
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
+    }
+
+    public function EncounterRIANC(): ResponseInterface
+    {
+        $this->response->setHeader('Cache-Control', 'no-store');
+        $resultmodels = $this->encounterModel->kunjunganrawatinapanc($this->environment);
+        if ($resultmodels === []) {
+            return $this->response->setJSON([
+                'message' => 'Tidak ada Encounter rawat inap ANC yang perlu diproses.',
+                'results' => [],
+            ]);
+        }
+
+        $batchResults = [];
+        $processed = [];
+        foreach ($resultmodels as $listdata) {
+            if (isset($processed[$listdata->EPISODE_ID])) {
+                continue;
+            }
+            $processed[$listdata->EPISODE_ID] = true;
+            $result = [];
+            $body = [];
+            $data = [];
+            $result['episode_id'] = $listdata->EPISODE_ID;
+            $result['resource_type'] = 'Encounter';
+            $result['satusehat_id'] = null;
+            $result['upstream_status'] = null;
+
+            if (! $this->isDevelopment) {
+                $data['patient']['id']        = $listdata->PATIENTID;
+                $data['patient']['mr']        = $listdata->PATIENTMR;
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = $listdata->PRACTITIONERID;
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = $listdata->LOCATIONID;
+                $data['location']['name']     = $listdata->LOCATIONNAME;
+            } else {
+                $data['patient']['id']        = SatusehatSandboxFixtures::getRandomPatient()['ihs'];
+                $data['patient']['mr']        = '123456';
+                $data['patient']['name']      = $listdata->PATIENTNAME;
+                $data['practitioner']['id']   = SatusehatSandboxFixtures::getRandomPractitioner()['ihs'];
+                $data['practitioner']['name'] = $listdata->PRACTITIONERNAME;
+                $data['location']['id']       = '91b6b664-929e-4b67-802a-a0a86a607a0c';
+                $data['location']['name']     = $listdata->LOCATIONNAME;
+            }
+
+            if (strtotime($listdata->PERIODSTART ?? '') === false || empty($data['location']['id'])) {
+                $result['status'] = 'Check Failed';
+                $result['message'] = 'Waktu masuk atau lokasi rawat inap ANC belum valid.';
+                $batchResults[] = $result;
+                continue;
+            }
+
+            $body['resourceType'] = 'Encounter';
+            $body['identifier'] = [
+                [
+                    'system' => 'http://sys-ids.kemkes.go.id/encounter/' . $this->organizationId,
+                    'value' => $listdata->EPISODE_ID,
+                ],
+            ];
+            if (! empty($listdata->EOCID)) {
+                // $body['episodeOfCare'] = [
+                //     [
+                //         'reference' => 'EpisodeOfCare/' . $listdata->EOCID,
+                //     ],
+                // ];
+            }
+            $body['status'] = 'in-progress';
+            $body['class'] = [
+                'system' => 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
+                'code' => 'IMP',
+                'display' => 'inpatient encounter',
+            ];
+            $body['serviceType'] = [
+                'coding' => [
+                    [
+                        'system' => 'http://terminology.hl7.org/CodeSystem/service-type',
+                        'code' => '186',
+                        'display' => 'Obstetrics & Gynaecology',
+                    ],
+                ],
+            ];
+            $body['subject'] = [
+                'reference' => 'Patient/' . $data['patient']['id'],
+                'display' => $data['patient']['name'],
+            ];
+            $body['participant'] = [
+                [
+                    'type' => [
+                        [
+                            'coding' => [
+                                [
+                                    'system' => 'http://terminology.hl7.org/CodeSystem/v3-ParticipationType',
+                                    'code' => 'ATND',
+                                    'display' => 'attender',
+                                ],
+                            ],
+                        ],
+                    ],
+                    'individual' => [
+                        'reference' => 'Practitioner/' . $data['practitioner']['id'],
+                        'display' => $data['practitioner']['name'],
+                    ],
+                ],
+            ];
+            $body['period'] = [
+                'start' => $listdata->PERIODSTART,
+            ];
+            $body['location'] = [
+                [
+                    'location' => [
+                        'reference' => 'Location/' . $data['location']['id'],
+                        'display' => $data['location']['name'],
+                    ],
+                ],
+            ];
+            $body['statusHistory'] = [
+                [
+                    'status' => 'in-progress',
+                    'period' => [
+                        'start' => $listdata->PERIODSTART,
+                    ],
+                ],
+            ];
+            $body['serviceProvider'] = [
+                'reference' => 'Organization/' . $this->organizationId,
+            ];
+
+            $response = $this->satusehatClient->post('Encounter', $body);
+            $responsecode = $response->getStatusCode();
+            $resource = json_decode($response->getBody());
+            if ($responsecode === 429) {
+                $this->setRateLimitResult($response, $result);
+                $batchResults[] = $result;
+                break;
+            }
+            $result['upstream_status'] = $responsecode;
+            if (env('DEBUG', false) === true) {
+                return $this->response->setJSON($resource);
+            }
+
+            $isDuplicate = false;
+            $messages = [];
+            $issues = $resource->issue ?? [];
+            foreach (is_array($issues) ? $issues : [] as $issue) {
+                $messages[] = trim(($issue->details->text ?? $issue->code ?? '') . ' ' . ($issue->diagnostics ?? ''));
+                if (($issue->code ?? '') === 'duplicate') {
+                    $isDuplicate = true;
+                }
+            }
+            $getUrl = null;
+            if ($isDuplicate) {
+                $lookup = null;
+                $existing = $this->resourceRecovery->findEncounter($listdata->EPISODE_ID, $lookup);
+                $lookupStatus = $lookup->getStatusCode();
+                if ($lookupStatus === 429) {
+                    $this->setRateLimitResult($lookup, $result);
+                    $batchResults[] = $result;
+                    break;
+                }
+                $result['upstream_status'] = $lookupStatus;
+                if ($existing === null || ($existing->subject->reference ?? '') !== $body['subject']['reference'] || ($existing->class->code ?? '') !== 'IMP') {
+                    $result['status'] = 'Check Failed';
+                    $result['message'] = 'Encounter rawat inap belum ditemukan secara unik untuk pasien yang sama.';
+                    $batchResults[] = $result;
+                    continue;
+                }
+                $resource = $existing;
+                $responsecode = $lookupStatus;
+                $getUrl = $this->satusehatClient->getLastGetUrl($lookup);
+            }
+            if ($responsecode < 200 || $responsecode >= 300 || ($resource->resourceType ?? '') !== 'Encounter' || empty($resource->id)) {
+                $result['status'] = 'Upstream Error';
+                $result['message'] = 'Pengiriman Encounter rawat inap ANC gagal. HTTP ' . $responsecode . '. ' . substr(implode(' | ', $messages), 0, 150);
+                $batchResults[] = $result;
+                continue;
+            }
+            $saved = $this->resourceLogModel->saveResource(
+                $listdata,
+                $body,
+                $resource,
+                $responsecode,
+                $this->environment,
+                '4',
+                $getUrl
+            );
+            $result['status'] = $saved ? 'Success' : 'Log Failed';
+            $result['message'] = $saved ? 'Encounter rawat inap ANC tersedia dan log tersimpan.' : 'Encounter tersedia, tetapi log gagal tersimpan. Periksa sebelum mengirim ulang.';
+            $result['satusehat_id'] = $resource->id;
+            $batchResults[] = $result;
+        }
+        return $this->response->setJSON([
+            'results' => $batchResults,
+        ]);
+    }
+
     public function EncounterRJ(): ResponseInterface
     {
         $this->response->setHeader('Cache-Control', 'no-store');

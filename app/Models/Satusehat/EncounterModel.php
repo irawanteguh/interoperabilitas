@@ -6,6 +6,133 @@ use CodeIgniter\Model;
 
 class EncounterModel extends Model
 {
+    public function kunjunganinc(string $environment): array
+    {
+        $query = <<<'SQL'
+            SELECT
+                A.LOKASI_ID,
+                A.PASIEN_ID,
+                A.EPISODE_ID,
+                A.RUANGRWT_ID,
+                A.DOKTER_ID,
+                TO_CHAR(A.TGL_MASUK - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS PERIODSTART,
+                P.IHS_ID AS PATIENTID,
+                P.NAMA_BAYI AS PATIENTNAME,
+                L.SATUSEHAT_ID AS LOCATIONID,
+                L.NAME AS LOCATIONNAME,
+                U.IHS_ID AS PRACTITIONERID,
+                UPPER(U.NAMA) AS PRACTITIONERNAME,
+                E.RESOURCE_ID AS EOCID
+                            
+            FROM SR01_KEU_EPISODE A
+            JOIN SR01_MED_LOGIN_BAYI P
+                ON P.PASIEN_ID = A.PASIEN_ID
+                AND P.LOKASI_ID = A.LOKASI_ID
+                AND P.AKTIF = '1'
+                AND P.IHS_ID IS NOT NULL
+                AND P.IHS_ID NOT IN ('NOT FOUND', 'X')
+            JOIN SR01_SATUSEHAT_LOCATION L
+                ON L.VALUE = A.RUANGRWT_ID
+                AND L.AKTIF = '1'
+                AND L.STATUS = 'active'
+            JOIN SR01_GEN_USER_DATA U
+                ON U.DOKTER_ID = A.DOKTER_ID
+                AND U.LOKASI_ID = A.LOKASI_ID
+                AND U.AKTIF = '1'
+                AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+            LEFT JOIN SR01_SATUSEHAT_EOC E
+                ON E.STATUS = 'active'
+                AND E.TYPE = 'Neonate'
+                AND E.ENVIRONMENT = ?
+                AND E.PASIEN_ID = A.PASIEN_ID
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.JENIS_EPISODE = 'I'
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM SR01_SATUSEHAT_TRANS_ENCOUNTER T
+                    WHERE T.LOKASI_ID = A.LOKASI_ID
+                        AND T.PASIEN_ID = A.PASIEN_ID
+                        AND T.EPISODE_ID = A.EPISODE_ID
+                        AND T.AKTIF = '1'
+                        AND T.JENIS = '5'
+                        AND T.ENVIRONMENT = ?
+                )
+            ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC, E.RESOURCE_ID ASC
+            FETCH FIRST 10 ROWS ONLY
+        SQL;
+
+        return $this->db->query($query, [$environment, $environment])->getResult();
+    }
+
+    public function kunjunganrawatinapanc(string $environment): array
+    {
+        $query = <<<'SQL'
+            SELECT
+                A.LOKASI_ID,
+                A.PASIEN_ID,
+                A.EPISODE_ID,
+                A.RUANGRWT_ID,
+                A.DOKTER_ID,
+                TO_CHAR(A.TGL_MASUK - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS PERIODSTART,
+                P.SATUSEHAT_ID AS PATIENTID,
+                P.INT_PASIEN_ID AS PATIENTMR,
+                P.NAMA AS PATIENTNAME,
+                L.SATUSEHAT_ID AS LOCATIONID,
+                L.NAME AS LOCATIONNAME,
+                U.IHS_ID AS PRACTITIONERID,
+                UPPER(U.NAMA) AS PRACTITIONERNAME,
+                E.RESOURCE_ID AS EOCID
+                            
+            FROM SR01_KEU_EPISODE A
+            JOIN SR01_GEN_PASIEN_MS P
+                ON P.PASIEN_ID = A.PASIEN_ID
+                AND P.LOKASI_ID = A.LOKASI_ID
+                AND P.AKTIF = '1'
+                AND P.SATUSEHAT_ID IS NOT NULL
+                AND P.SATUSEHAT_ID NOT IN ('NOT FOUND', 'X')
+            JOIN SR01_SATUSEHAT_LOCATION L
+                ON L.VALUE = A.RUANGRWT_ID
+                AND L.AKTIF = '1'
+                AND L.STATUS = 'active'
+            JOIN SR01_GEN_USER_DATA U
+                ON U.DOKTER_ID = A.DOKTER_ID
+                AND U.LOKASI_ID = A.LOKASI_ID
+                AND U.AKTIF = '1'
+                AND U.IHS_ID NOT IN ('NOT FOUND', 'X')
+            LEFT JOIN SR01_SATUSEHAT_EOC E
+                ON E.STATUS = 'active'
+                AND E.TYPE = 'ANC'
+                AND E.ENVIRONMENT = ?
+                AND E.PASIEN_ID = A.PASIEN_ID
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.JENIS_EPISODE = 'I'
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM SR01_SATUSEHAT_TRANS_ENCOUNTER T
+                    WHERE T.LOKASI_ID = A.LOKASI_ID
+                        AND T.PASIEN_ID = A.PASIEN_ID
+                        AND T.EPISODE_ID = A.EPISODE_ID
+                        AND T.AKTIF = '1'
+                        AND T.JENIS IN ('3', '4')
+                        AND T.ENVIRONMENT = ?
+                )
+                AND EXISTS (
+                    SELECT 1
+                    FROM SR01_MED_LOGIN_BAYI B
+                    WHERE B.LOKASI_ID = A.LOKASI_ID
+                        AND B.IBU_PASIEN_ID = A.PASIEN_ID
+                        AND B.EPISODE_IBU = A.EPISODE_ID
+                        AND B.AKTIF = '1'
+                )
+            ORDER BY A.TGL_MASUK DESC, A.EPISODE_ID ASC, E.RESOURCE_ID ASC
+            FETCH FIRST 10 ROWS ONLY
+        SQL;
+
+        return $this->db->query($query, [$environment, $environment])->getResult();
+    }
+
     public function kunjunganrawatjalan(string $env = 'development'): array
     {
         $query = <<<'SQL'

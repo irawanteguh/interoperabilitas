@@ -120,6 +120,55 @@ class SatusehatResourceRecovery
         return [$response, count($matches) === 1 ? $matches[0] : null];
     }
 
+    public function findPatientNewborn(string $nik, string $nameText, string $birthDate): array
+    {
+        $response = $this->client->get('Patient', [
+            'identifier' => 'https://fhir.kemkes.go.id/id/nik-ibu|' . $nik,
+            'name' => $nameText,
+            'birthdate' => $birthDate,
+        ]);
+        $responsecode = $response->getStatusCode();
+        $bundle = json_decode($response->getBody());
+        $entries = $bundle->entry ?? [];
+        $complete = $responsecode === 200 && ($bundle->resourceType ?? '') === 'Bundle' && ($bundle->type ?? '') === 'searchset' && is_array($entries);
+        foreach ($bundle->link ?? [] as $link) {
+            if (($link->relation ?? '') === 'next') {
+                $complete = false;
+            }
+        }
+        $matches = [];
+        $resourceCount = 0;
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            $patient = $entry->resource ?? null;
+            if (($patient->resourceType ?? '') === 'OperationOutcome') {
+                foreach ($patient->issue ?? [] as $issue) {
+                    if (in_array($issue->severity ?? '', ['error', 'fatal'], true)) {
+                        $complete = false;
+                    }
+                }
+                continue;
+            }
+            $resourceCount++;
+            if (($patient->resourceType ?? '') !== 'Patient' || empty($patient->id)) {
+                $complete = false;
+                continue;
+            }
+            foreach ($patient->name ?? [] as $name) {
+                if (mb_strtoupper(trim($name->text ?? '')) === mb_strtoupper($nameText) && ($patient->birthDate ?? '') === $birthDate) {
+                    foreach ($patient->identifier ?? [] as $identifier) {
+                        if (($identifier->system ?? '') === 'https://fhir.kemkes.go.id/id/nik-ibu' && ($identifier->value ?? '') === $nik) {
+                            $matches[$patient->id] = $patient;
+                        }
+                    }
+                }
+            }
+        }
+        if (isset($bundle->total) && (int) $bundle->total !== $resourceCount) {
+            $complete = false;
+        }
+        return [$response, $matches, $complete];
+    }
+
     public function findPatient(string $nik): array
     {
         $response = $this->client->getPatientId($nik);

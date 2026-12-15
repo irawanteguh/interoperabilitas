@@ -6,6 +6,39 @@ use CodeIgniter\Model;
 
 class EocModel extends Model
 {
+    public function episodeNeonate(string $environment): array
+    {
+        $query = <<<'SQL'
+            SELECT
+                A.PASIEN_ID,
+                A.NOMOR_KODE,
+                A.IHS_ID,
+                A.NAMA_BAYI,
+                TO_CHAR(NVL(A.TGL_LAHIR_BAYI, A.CREATED_DATE) - INTERVAL '7' HOUR, 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') AS PERIOD_START
+            FROM SR01_MED_LOGIN_BAYI A
+            WHERE A.LOKASI_ID = '001'
+                AND A.AKTIF = '1'
+                AND A.SATUSEHAT = 'Y'
+                AND A.IHS_ID IS NOT NULL
+                AND A.IBU_NO_IDENTITAS IS NOT NULL
+                AND A.AYAH_NO_IDENTITAS IS NOT NULL
+                AND A.NO_KK IS NOT NULL
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM SR01_SATUSEHAT_EOC E
+                    WHERE E.LOKASI_ID = A.LOKASI_ID
+                        AND E.PASIEN_ID = A.PASIEN_ID
+                        AND E.TYPE = 'Neonate'
+                        AND E.AKTIF = '1'
+                        AND E.ENVIRONMENT = ?
+                )
+            ORDER BY A.TGL_LAHIR_BAYI DESC, A.PASIEN_ID
+            FETCH FIRST 1 ROWS ONLY
+        SQL;
+
+        return $this->db->query($query, [$environment])->getResult();
+    }
+
     public function dataanc(string $env = 'development'): array
     {
         $query = <<<'SQL'

@@ -16,6 +16,7 @@ $routes->get('monitoring/satusehat', '\App\Modules\Monitoring\Controllers\Satuse
 
 $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static function ($routes) {
     $routes->post('eoc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
+    $routes->post('eocneonate', 'Restapi\Satusehat\Eoc\PostEoc::EocNeonate');
     $routes->post('procedurerad', 'Restapi\Satusehat\Procedure\PostProcedure::ProcedureRAD');
     $routes->post('imagingstudyrad', 'Restapi\Satusehat\ImagingStudy\PostImagingStudy::ImagingStudyRAD');
     $routes->post('diagnosticreportrad', 'Restapi\Satusehat\DiagnosticReport\PostDiagnosticReport::DiagnosticReportRAD');
@@ -32,6 +33,7 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
 
     $routes->post('practitioner', 'Restapi\Satusehat\Practitioner\GetPractitioner::PractitionerByNIK');
     $routes->post('patient', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIK');
+    $routes->post('patientnewborn', 'Restapi\Satusehat\Patient\PostPatient::PatientNewborn');
     $routes->post('patientnotfound', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIKNotFound');
     $routes->post('patientri', 'Restapi\Satusehat\Patient\GetPatient::PatientByNIKRI');
     $routes->post('encounterrj', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRJ');
@@ -51,6 +53,8 @@ $routes->group('restapi/satusehat', ['filter' => 'satusehatToken'], static funct
     $routes->post('clinicalimpressionrj', 'Restapi\Satusehat\ClinicalImpression\PostClinicalImpression::ClinicalImpressionRJ');
     $routes->post('encounterigd', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterIGD');
     $routes->post('encounterri', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRI');
+    $routes->post('encounterrianc', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterRIANC');
+    $routes->post('encounterinc', 'Restapi\Satusehat\Encounter\PostEncounter::EncounterINC');
     $routes->post('eocanc', 'Restapi\Satusehat\Eoc\GetEoc::EocANC');
     $routes->post('episodeofcareanc', 'Restapi\Satusehat\Eoc\PostEoc::EocANC');
     $routes->post('servicerequestrad', 'Restapi\Satusehat\ServiceRequest\PostServiceRequest::ServiceRequestRAD');

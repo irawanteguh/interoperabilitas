@@ -2,6 +2,20 @@
 
 module.exports = {
     apps: [
+        // {
+        //     name: 'interoperabilitas-encounter-inc',
+        //     cwd: __dirname,
+        //     script: './encounter_inc.js',
+        //     exec_mode: 'fork',
+        //     instances: 1,
+        // },
+        // {
+        //     name: 'interoperabilitas-episodeofcare-neonate',
+        //     cwd: __dirname,
+        //     script: './episodeofcare_neonate.js',
+        //     exec_mode: 'fork',
+        //     instances: 1,
+        // },
         {
             name: 'interoperabilitas-practitioner',
             cwd: __dirname,
@@ -16,6 +30,13 @@ module.exports = {
             exec_mode: 'fork',
             instances: 1,
         },
+        // {
+        //     name: 'interoperabilitas-patient-newborn',
+        //     cwd: __dirname,
+        //     script: './patient_newborn.js',
+        //     exec_mode: 'fork',
+        //     instances: 1,
+        // },
         {
             name: 'interoperabilitas-patient-notfound',
             cwd: __dirname,
@@ -76,6 +97,13 @@ module.exports = {
             name: 'interoperabilitas-encounter-igd',
             cwd: __dirname,
             script: './encounter_igd.js',
+            exec_mode: 'fork',
+            instances: 1,
+        },
+        {
+            name: 'interoperabilitas-encounter-ri-anc',
+            cwd: __dirname,
+            script: './encounter_ri_anc.js',
             exec_mode: 'fork',
             instances: 1,
         },
