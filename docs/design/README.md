@@ -12,6 +12,7 @@ Dokumentasi mencakup semua komponen yang sudah diminta dan dibuat. Referensi: [D
 | Select2 | [Panduan](select2.md) | [select2.css](../../public/assets/css/root/components/select2.css) |
 | Input tanggal dan waktu | [Panduan](datetime-picker.md) | [datetime-picker.css](../../public/assets/css/root/components/datetime-picker.css) |
 | Tombol | [Panduan](button.md) | [button.css](../../public/assets/css/root/components/button.css) |
+| Toolbar | [Panduan](toolbar.md) | Class Bootstrap dan tombol bersama |
 | Kelompok tombol status | [Panduan](button-group.md) | [button.css](../../public/assets/css/root/components/button.css) |
 | Pencarian | [Panduan](search.md) | [table-card.css](../../public/assets/css/root/components/table-card.css) |
 

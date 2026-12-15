@@ -72,6 +72,6 @@ class Filters extends BaseConfig
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'csrf' => ['before' => ['developer/modules/update', 'mapping/location/update']],
+        'csrf' => ['before' => ['developer/modules/update', 'mapping/location/update', 'mapping/location/room/create']],
     ];
 }

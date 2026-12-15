@@ -62,7 +62,9 @@ $routes->post('developer/modules/update', '\App\Modules\Developer\Controllers\Mo
 
 $routes->get('mapping/location', '\App\Modules\Mapping\Controllers\Location::index', ['filter' => 'hmvcSession']);
 $routes->get('mapping/location/get-data', '\App\Modules\Mapping\Controllers\Location::getDatalocation', ['filter' => 'hmvcSession:json']);
+$routes->get('mapping/location/rooms', '\App\Modules\Mapping\Controllers\Location::getDataroom', ['filter' => 'hmvcSession:json']);
+$routes->post('mapping/location/room/create', '\App\Modules\Mapping\Controllers\Location::createRoom', ['filter' => 'hmvcSession:json']);
 
 $routes->post('mapping/location/update', '\App\Modules\Mapping\Controllers\Location::updateLocation', ['filter' => 'hmvcSession:json']);
 
-$routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Location::resource', ['filter' => 'hmvcSession:json']);
+$routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Location::getDatalocationdetail', ['filter' => 'hmvcSession:json']);

@@ -13,6 +13,58 @@ class SatusehatResourceRecovery
         $this->client = $client;
     }
 
+    /** @return array{ResponseInterface, array|null} Empty array means no existing Location. */
+    public function findLocation(array $body): array
+    {
+        $identifier = $body['identifier'][0];
+        $response = $this->client->get('Location', [
+            'identifier' => $identifier['system'] . '|' . $identifier['value'],
+        ]);
+        $bundle = json_decode($response->getBody(), true);
+        $entries = $bundle['entry'] ?? [];
+        if ($response->getStatusCode() !== 200 || ($bundle['resourceType'] ?? '') !== 'Bundle' || ($bundle['type'] ?? '') !== 'searchset' || ! is_array($entries)) {
+            return [$response, null];
+        }
+        foreach ($bundle['link'] ?? [] as $link) {
+            if (($link['relation'] ?? '') === 'next') {
+                return [$response, null];
+            }
+        }
+        $resources = [];
+        foreach ($entries as $entry) {
+            $resource = $entry['resource'] ?? [];
+            if (($resource['resourceType'] ?? '') === 'OperationOutcome') {
+                $issues = $resource['issue'] ?? [];
+                foreach (is_array($issues) ? $issues : [] as $issue) {
+                    if (in_array($issue['severity'] ?? '', ['error', 'fatal'], true)) {
+                        return [$response, null];
+                    }
+                }
+                continue;
+            }
+            $resources[] = $resource;
+        }
+        if (isset($bundle['total']) && $bundle['total'] !== count($resources)) {
+            return [$response, null];
+        }
+        if ($resources === []) {
+            return [$response, []];
+        }
+        if (count($resources) !== 1) {
+            return [$response, null];
+        }
+        $resource = $resources[0];
+        if (($resource['resourceType'] ?? '') !== 'Location' || ! is_string($resource['id'] ?? null) || ! preg_match('~^[A-Za-z0-9.-]{1,64}$~D', $resource['id']) || ($resource['managingOrganization']['reference'] ?? '') !== $body['managingOrganization']['reference'] || ($resource['physicalType']['coding'][0]['code'] ?? '') !== $body['physicalType']['coding'][0]['code'] || ($resource['name'] ?? '') !== $body['name']) {
+            return [$response, null];
+        }
+        foreach ($resource['identifier'] ?? [] as $candidate) {
+            if (($candidate['system'] ?? '') === $identifier['system'] && ($candidate['value'] ?? '') === $identifier['value']) {
+                return [$response, $resource];
+            }
+        }
+        return [$response, null];
+    }
+
     public function findEpisodeOfCare(array $body): array
     {
         $patientReference = $body['patient']['reference'];

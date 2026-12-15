@@ -5,6 +5,9 @@ $(function () {
     }
     const empty = (title, text) => '<div class="app-data-empty" role="status"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><strong>' + title + '</strong><span>' + text + '</span></div>';
     const fields = ["SATUSEHAT_ID", "TYPE", "STATUS"];
+    const locationTypes = new Map(Array.from(document.querySelectorAll("#location-type option"))
+        .filter(option => option.value)
+        .map(option => [option.value, option.textContent]));
     let table;
     let selectedStatus = "";
     function getDatalocation() {
@@ -89,6 +92,10 @@ $(function () {
                             data: key,
                             defaultContent: "",
                             render: function (value, type) {
+                                if (key === "TYPE") {
+                                    const label = locationTypes.get(value) || value || "—";
+                                    return type === "display" ? $("<div>").text(label).html() : label;
+                                }
                                 if (key === "STATUS" && type === "display") {
                                     const badge = document.createElement("span");
                                     badge.className = "badge " + (value === "active" ? "app-status-info" : value === "inactive" ? "app-status-error" : "app-status-warning");
@@ -149,62 +156,180 @@ $(function () {
     }
     const modal = $("#location-update");
     const editor = $("#location-update-form");
+    const updateUrl = editor.attr("action");
+    const room = $("#location-room");
     editor.find("select").select2({ dropdownParent: modal, dropdownCssClass: "app-filter-select-dropdown", width: "100%" });
     let pending;
-    result.on("click", "[data-location-update]", function () {
-        if (pending) pending.abort();
-        const row = table.row($(this).closest("tr")).data();
+    let savingLocation = false;
+    let locationRetryUntil = 0;
+    let locationRetryTimer;
+    function prepareLocationForm(isRoom) {
+        if (pending) {
+            pending.abort();
+        }
         editor[0].reset();
+        editor.attr("action", isRoom ? room.attr("data-create-url") : updateUrl);
+        editor.attr("data-mode", isRoom ? "room" : "update");
+        $("#location-update-title").text(isRoom ? "Tambah Location Room" : "Update Location");
+        $("#location-room-field").prop("hidden", !isRoom);
+        room.prop("disabled", !isRoom).prop("required", isRoom).empty().append(new Option("Pilih room rawat inap", ""));
+        editor.find("[name=code], [name=name], [name=description]").prop("readOnly", isRoom);
+        editor.find("[name=type]").prop("disabled", false);
         editor.find("select").trigger("change");
-        editor.find(":submit").prop("disabled", true);
+        editor.find(":submit").prop("disabled", true).text(isRoom ? "Tambah ke SATUSEHAT" : "Simpan ke SATUSEHAT");
         $("#location-form-environment").text("");
+        $("#loc-error").text("");
+    }
+
+    function loadLocationRooms() {
+        prepareLocationForm(true);
+        bootstrap.Modal.getOrCreateInstance(modal[0]).show();
+        let loading;
+        pending = $.ajax({
+            url: room.attr("data-source"), type: "GET", dataType: "json",
+            beforeSend: function () {
+                editor.attr("aria-busy", "true");
+                $("#location-add-room").prop("disabled", true);
+                loading = showDataLoading("Menyiapkan room", "Memuat kamar rawat inap yang belum terdaftar.");
+            },
+            success: function (response) {
+                if (!["00", "01"].includes(response.responCode) || !Array.isArray(response.responResult) || !response.defaults) {
+                    $("#loc-error").text("Respons master room tidak valid.");
+                    return;
+                }
+                Object.entries(response.defaults).forEach(([key, value]) => {
+                    const field = editor.find("[name='" + key + "']");
+                    if (key === "part_of") {
+                        field.empty().append(new Option(value, value));
+                    }
+                    field.val(value);
+                });
+                const parents = editor.find("[name=parent_location]").empty().append(new Option("Tanpa induk lokasi", ""));
+                if (table) {
+                    table.rows().data().toArray().filter(item => item.SATUSEHAT_ID).forEach(item => {
+                        parents.append(new Option(item.NAME || item.VALUE, item.SATUSEHAT_ID));
+                    });
+                }
+                response.responResult.forEach(row => {
+                    const id = row.RUANGRWT_ID ?? row.ruangrwt_id;
+                    if (id !== null && id !== undefined) {
+                        room.append(new Option("KAMAR RAWAT INAP " + id, String(id)));
+                    }
+                });
+                room.prop("disabled", false);
+                editor.find("select").trigger("change");
+                $("#location-form-environment").text("Environment: " + response.environment);
+                if (room.find("option").length === 1) {
+                    $("#loc-error").text("Tidak ada room rawat inap yang belum terdaftar.");
+                }
+            },
+            error: function (xhr, status) {
+                if (status !== "abort") {
+                    $("#loc-error").text(xhr.responseJSON?.responDesc || "Master room gagal dimuat. Tutup dan buka kembali form untuk mencoba lagi.");
+                }
+            },
+            complete: function () {
+                editor.removeAttr("aria-busy");
+                $("#location-add-room").prop("disabled", false);
+                if (Swal.getPopup() === loading) {
+                    Swal.close();
+                }
+            },
+        });
+    }
+    $("#location-add-room").on("click", loadLocationRooms);
+    room.on("change", function () {
+        if (editor.attr("data-mode") !== "room") {
+            return;
+        }
+        const code = this.value;
+        const name = code ? "KAMAR RAWAT INAP " + code : "";
+        editor.find("[name=code]").val(code);
+        editor.find("[name=name], [name=description]").val(name);
+        editor.find(":submit").prop("disabled", !code);
+    });
+    modal.on("hide.bs.modal", function (event) {
+        if (savingLocation) {
+            event.preventDefault();
+            return;
+        }
+        if (pending) {
+            pending.abort();
+        }
+    });
+    result.on("click", "[data-location-update]", function () {
+        const row = table.row($(this).closest("tr")).data();
+        prepareLocationForm(false);
         $("#loc-error").text(row.SATUSEHAT_ID ? "Memuat Location…" : "ID Location belum tersedia.");
         bootstrap.Modal.getOrCreateInstance(modal[0]).show();
         if (!row.SATUSEHAT_ID) return;
-        pending = $.getJSON(editor.data("source"), { id: row.SATUSEHAT_ID }).done(function (data) {
-            const r = data.resource;
-            const set = (key, value) => editor.find("[name='" + key + "']").val(value ?? "");
-            const address = r.address || {};
-            set("id", r.id);
-            set("version", r.meta?.versionId);
-            set("code", r.identifier?.find(i => i.system === "http://sys-ids.kemkes.go.id/location/" + data.root)?.value ?? row.VALUE);
-            ["name", "description", "status", "mode"].forEach(key => set(key, r[key]));
-            set("mode", r.mode || "instance");
-            set("type", r.physicalType?.coding?.[0]?.code);
-            const org = r.managingOrganization?.reference?.split("/").pop();
-            const orgSelect = editor.find("[name=part_of]").empty().append(new Option(data.root, data.root));
-            if (org && org !== data.root) orgSelect.append(new Option(r.managingOrganization.display || org, org));
-            set("part_of", org || data.root);
-            const parent = r.partOf?.reference?.split("/").pop();
-            const parents = editor.find("[name=parent_location]").empty().append(new Option("Tanpa induk lokasi", ""));
-            const choices = new Map(table.rows().data().toArray().filter(item => item.SATUSEHAT_ID && item.SATUSEHAT_ID !== r.id).map(item => [item.SATUSEHAT_ID, item.NAME]));
-            if (parent && !choices.has(parent)) choices.set(parent, r.partOf.display || parent);
-            choices.forEach((name, id) => parents.append(new Option(name, id)));
-            set("parent_location", parent);
-            ["phone", "fax", "email", "url"].forEach(key => set(key, r.telecom?.find(t => t.system === key && (!t.use || t.use === "work"))?.value));
-            set("address", address.line?.join(" "));
-            set("city", address.city);
-            set("postal_code", address.postalCode);
-            const admin = address.extension?.find(e => e.url === "https://fhir.kemkes.go.id/r4/StructureDefinition/administrativeCode")?.extension || [];
-            ["province", "city_code", "district", "village", "rt", "rw"].forEach(key => set(key, admin.find(e => e.url === (key === "city_code" ? "city" : key))?.valueCode));
-            ["longitude", "latitude", "altitude"].forEach(key => set(key, r.position?.[key]));
-            editor.find("select").trigger("change");
-            $("#location-form-environment").text("Environment: " + data.environment);
-            $("#loc-error").empty();
-            editor.find(":submit").prop("disabled", false);
-        }).fail((xhr, status) => {
-            if (status !== "abort") $("#loc-error").text(xhr.responseJSON?.responDesc || "Location gagal dimuat.");
+        let loading;
+        pending = $.ajax({
+            url: editor.attr("data-source"), type: "GET", dataType: "json", data: { id: row.SATUSEHAT_ID },
+            beforeSend: function () {
+                editor.attr("aria-busy", "true");
+                loading = showDataLoading("Menyiapkan Location", "Memuat data lokasi dari tabel lokal.");
+            },
+            success: function (data) {
+                if (data.responCode !== "00" || !Array.isArray(data.responResult) || data.responResult.length !== 1 || !data.defaults) {
+                    $("#loc-error").text("Data Location lokal tidak valid.");
+                    return;
+                }
+                const r = Object.fromEntries(Object.entries(data.responResult[0]).map(([key, value]) => [key.toUpperCase(), value]));
+                const set = (key, value) => editor.find("[name='" + key + "']").val(value ?? "");
+                Object.entries(data.defaults).forEach(([key, value]) => {
+                    if (key === "part_of") {
+                        editor.find("[name=part_of]").empty().append(new Option(value, value));
+                    }
+                    set(key, value);
+                });
+                set("id", r.SATUSEHAT_ID);
+                set("version", data.version);
+                set("code", r.VALUE);
+                set("name", r.NAME);
+                set("description", r.DESCRIPTION);
+                set("status", r.STATUS);
+                set("type", r.TYPE);
+                const parent = String(r.PARTOF || "").replace(/^Location\//, "");
+                const parents = editor.find("[name=parent_location]").empty().append(new Option("Tanpa induk lokasi", ""));
+                const choices = new Map(table.rows().data().toArray().filter(item => item.SATUSEHAT_ID && item.SATUSEHAT_ID !== r.SATUSEHAT_ID).map(item => [item.SATUSEHAT_ID, item.NAME]));
+                if (parent && !choices.has(parent)) {
+                    choices.set(parent, parent);
+                }
+                choices.forEach((name, id) => parents.append(new Option(name, id)));
+                set("parent_location", parent);
+                editor.find("select").trigger("change");
+                $("#location-form-environment").text("Environment: " + data.environment + " · Sumber: tabel lokal");
+                $("#loc-error").empty();
+                editor.find(":submit").prop("disabled", false);
+            },
+            error: function (xhr, status) {
+                if (status !== "abort") {
+                    $("#loc-error").text(xhr.responseJSON?.responDesc || "Data Location lokal gagal dimuat.");
+                }
+            },
+            complete: function () {
+                editor.removeAttr("aria-busy");
+                if (Swal.getPopup() === loading) {
+                    Swal.close();
+                }
+            },
         });
     });
     editor.on("submit", function (event) {
         event.preventDefault();
         if (editor.attr("aria-busy") === "true") return;
+        if (Date.now() < locationRetryUntil) {
+            $("#loc-error").text("SATUSEHAT membatasi permintaan. Tunggu " + Math.ceil((locationRetryUntil - Date.now()) / 1000) + " detik sebelum mencoba kembali.");
+            return;
+        }
         let loading;
         $.ajax({
             url: this.action, type: "POST", dataType: "json", data: editor.serialize(),
             beforeSend: function () {
+                savingLocation = true;
                 editor.attr("aria-busy", "true").find("button").prop("disabled", true);
-                loading = showDataLoading("Memperbarui Location", "Mengirim perubahan ke SATUSEHAT.");
+                loading = showDataLoading(editor.attr("data-mode") === "room" ? "Menambahkan Location Room" : "Memperbarui Location", "Mengirim data ke SATUSEHAT.");
             },
             success: function (response) {
                 if (response.responCode === "00") {
@@ -214,11 +339,26 @@ $(function () {
                 }
             },
             error: function (xhr) {
+                if (xhr.status === 429) {
+                    const retryAfter = xhr.getResponseHeader("Retry-After") || "";
+                    const delay = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now();
+                    locationRetryUntil = Date.now() + Math.max(60000, Number.isFinite(delay) ? delay : 60000);
+                }
                 $("#loc-error").text(xhr.responseJSON?.responDesc || "Pembaruan belum terkonfirmasi. Periksa data sebelum mencoba kembali.");
             },
             complete: function (xhr) {
+                savingLocation = false;
                 if (xhr.responseJSON?.csrf) editor.find("input[type=hidden]").not("[name=id], [name=version]").val(xhr.responseJSON.csrf);
                 editor.removeAttr("aria-busy").find("button").prop("disabled", false);
+                if (Date.now() < locationRetryUntil) {
+                    editor.find(":submit").prop("disabled", true);
+                    clearTimeout(locationRetryTimer);
+                    locationRetryTimer = setTimeout(function () {
+                        if (!savingLocation && editor.attr("aria-busy") !== "true") {
+                            editor.find(":submit").prop("disabled", editor.attr("data-mode") === "room" ? !room.val() : !editor.find("[name=id]").val());
+                        }
+                    }, locationRetryUntil - Date.now());
+                }
                 if (Swal.getPopup() === loading) Swal.close();
             },
         });
