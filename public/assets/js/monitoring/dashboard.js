@@ -281,11 +281,9 @@ document.addEventListener('DOMContentLoaded', () => {
         ImagingStudy: [
             { name: 'Radiologi', jenis: '1', color: chartColor },
         ],
-        Encounter: [
-            { name: 'IGD', jenis: '2', color: warningColor, axis: 'IGD' },
-            { name: 'Rawat Jalan', jenis: '1', color: chartColor, axis: 'RJ' },
-            { name: 'Rawat Inap', jenis: '3', color: textColor, axis: 'RI' },
-        ],
+        EncounterIGD: [{ name: 'IGD', jenis: '2', color: warningColor }],
+        EncounterRJ: [{ name: 'Rawat Jalan', jenis: '1', color: chartColor }],
+        EncounterRI: [{ name: 'Rawat Inap', jenis: '3', color: textColor }],
         PatientMapping: [
             { name: 'Terpetakan', jenis: 'mapped', color: chartColor },
         ],
@@ -306,7 +304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const url = new URL(window.location.href);
-        url.search = new URLSearchParams({ resource: element.dataset.resource, format: 'json' }).toString();
+        url.search = new URLSearchParams({ resource: element.dataset.sourceResource ?? element.dataset.resource, format: 'json' }).toString();
         url.hash = '';
         const panel = {
             url,
@@ -432,7 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return rows.reduce((sum, row) => String(row.JENIS) === jenis ? sum + Number(row.TOTAL_AKTIF) : sum, 0);
         });
         const isMapping = ['PatientMapping', 'PractitionerMapping'].includes(panel.resource);
-        const displayedTotal = isMapping ? values[0] : active;
+        const displayedTotal = isMapping ? values[0] : values.reduce((sum, value) => sum + value, 0);
         panel.totalValue.classList.toggle('d-none', !isMapping && displayedTotal === 0);
         if (isMapping) {
             panel.totalValue.textContent = `${number.format(displayedTotal)} / ${number.format(active)}`;

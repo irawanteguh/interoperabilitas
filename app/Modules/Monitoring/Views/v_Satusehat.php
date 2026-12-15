@@ -2,8 +2,19 @@
 /** @var string $environment */
 /** @var array<string, string> $tables */
 /** @var \Closure(string): string $assetUrl */
-$slides = array_chunk($tables, 6, true);
+$chartTables = [];
+foreach ($tables as $resource => $table) {
+    if ($resource === 'Encounter') {
+        $chartTables['EncounterIGD'] = $table;
+        $chartTables['EncounterRJ'] = $table;
+        $chartTables['EncounterRI'] = $table;
+    } else {
+        $chartTables[$resource] = $table;
+    }
+}
+$slides = array_chunk($chartTables, 6, true);
 $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' => 'Pemetaan Praktisi'];
+$resourceNames += ['EncounterIGD' => 'Encounter IGD', 'EncounterRJ' => 'Encounter Rawat Jalan', 'EncounterRI' => 'Encounter Rawat Inap'];
 ?>
 <main class="satusehat-monitor container-fluid px-0 px-md-6 px-xl-8 py-0" lang="id">
     <header class="satusehat-banner app-banner mb-0 flex-shrink-0" aria-labelledby="monitoring-satusehat-title">
@@ -46,7 +57,7 @@ $resourceNames = ['PatientMapping' => 'Pemetaan Pasien', 'PractitionerMapping' =
                 <div class="satusehat-slide-grid">
                     <?php foreach ($slide as $resource => $table): ?>
                         <section class="satusehat-card card overflow-hidden" aria-labelledby="title-<?= esc($resource, 'attr') ?>"
-                            data-resource="<?= esc($resource, 'attr') ?>">
+                            data-resource="<?= esc($resource, 'attr') ?>" data-source-resource="<?= esc(strncmp($resource, 'Encounter', 9) === 0 ? 'Encounter' : $resource, 'attr') ?>">
                             <div class="satusehat-card-heading d-flex flex-wrap align-items-center justify-content-between gap-0">
                                 <div class="satusehat-resource">
                                     <div class="d-flex align-items-center gap-2">
