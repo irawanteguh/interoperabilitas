@@ -19,7 +19,8 @@ Options -Indexes
 	# If you installed CodeIgniter in a subfolder, you will need to
 	# change the following line to match the subfolder you need.
 	# http://httpd.apache.org/docs/current/mod/mod_rewrite.html#rewritebase
-    # Gunakan direktori aktual, termasuk instalasi Docker melalui /public/.
+    # Alias Apache lokal memerlukan basis URL eksplisit.
+    RewriteBase /interoperabilitas/
 
 	# Redirect Trailing Slashes...
 	RewriteCond %{REQUEST_FILENAME} !-d
@@ -34,6 +35,12 @@ Options -Indexes
 	# Checks to see if the user is attempting to access a valid file,
 	# such as an image or css document, if this isn't true it sends the
 	# request to the front controller, index.php
+    # Instalasi Docker yang diakses melalui direktori public.
+    RewriteCond %{REQUEST_URI} ^/interoperabilitas/public(?:/|$)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([\s\S]*)$ /interoperabilitas/public/index.php/$1 [L,NC,QSA]
+
 	RewriteCond %{REQUEST_FILENAME} !-f
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteRule ^([\s\S]*)$ index.php/$1 [L,NC,QSA]
