@@ -115,15 +115,49 @@ class GetPatient extends BaseController
                 continue;
             }
             
+            $resource = $response[0]->resource ?? null;
             if ($total > 1 || count($response) > 1) {
+                $latestResource = null;
+                $latestUpdated = null;
+                $complete = $total === null || $total === count($response);
+                foreach ($body->link ?? [] as $link) {
+                    if (($link->relation ?? null) === 'next') {
+                        $complete = false;
+                    }
+                }
+
+                foreach ($response as $entry) {
+                    $candidate = $entry->resource ?? null;
+                    $lastUpdated = $candidate->meta->lastUpdated ?? null;
+                    if (($candidate->resourceType ?? null) !== 'Patient' || ! is_string($lastUpdated) || trim($lastUpdated) === '') {
+                        $complete = false;
+                        break;
+                    }
+
+                    try {
+                        $updated = new \DateTimeImmutable($lastUpdated);
+                    } catch (\Exception $exception) {
+                        $complete = false;
+                        break;
+                    }
+
+                    if ($latestUpdated === null || $updated > $latestUpdated) {
+                        $latestResource = $candidate;
+                        $latestUpdated = $updated;
+                    }
+                }
+
+                $resource = $complete ? $latestResource : null;
+            }
+
+            if (($total > 1 || count($response) > 1) && $resource === null) {
                 $result['status']          = 'Duplicate';
-                $result['message']         = 'Ditemukan lebih dari satu hasil pencarian.';
+                $result['message']         = 'Hasil pencarian belum lengkap atau waktu pembaruan pasien tidak valid.';
 
                 $batchResults[] = $result;
                 continue;
             }
 
-            $resource = $response[0]->resource ?? null;
             $id = $resource->id ?? null;
             
             
