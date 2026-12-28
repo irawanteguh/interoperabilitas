@@ -221,7 +221,7 @@ class EncounterModel extends Model
                 SELECT
                     EPISODE_ID,
                     LISTAGG(
-                        ICD10_ID || ';' || DIAGNOSA,
+                        DISTINCT ICD10_ID || ';' || DIAGNOSA,
                         '|'
                     ) WITHIN GROUP (
                         ORDER BY JENIS ASC, DIAGNOSA ASC
@@ -293,6 +293,7 @@ class EncounterModel extends Model
                 AND A.JENIS_EPISODE = 'O'
                 AND A.STATUS_EPISODE = '55'
                 AND A.TGL_KELUAR IS NOT NULL
+                AND A.EPISODE_ID='B126123415923'
 
                 AND A.POLI_ID NOT IN (
                     'UGD01',
@@ -384,7 +385,7 @@ class EncounterModel extends Model
                 SELECT
                     EPISODE_ID,
                     LISTAGG(
-                        ICD10_ID || ';' || DIAGNOSA,
+                        DISTINCT ICD10_ID || ';' || DIAGNOSA,
                         '|'
                     ) WITHIN GROUP (
                         ORDER BY JENIS ASC, DIAGNOSA ASC
@@ -490,7 +491,7 @@ class EncounterModel extends Model
                 SELECT
                     EPISODE_ID,
                     LISTAGG(
-                        ICD10_ID || ';' || DIAGNOSA,
+                        DISTINCT ICD10_ID || ';' || DIAGNOSA,
                         '|'
                     ) WITHIN GROUP (
                         ORDER BY JENIS ASC, DIAGNOSA ASC

@@ -101,9 +101,9 @@ class PostEncounter extends BaseController
             }
             $body['status'] = 'arrived';
             $body['class'] = [
-                'system' => 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
-                'code' => 'AMB',
-                'display' => 'ambulatory',
+                'system'  => 'http: //terminology.hl7.org/CodeSystem/v3-ActCode',
+                'code'    => 'IMP',
+                'display' => 'inpatient encounter',
             ];
             $body['serviceType'] = [
                 'coding' => [
