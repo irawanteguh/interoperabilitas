@@ -293,7 +293,6 @@ class EncounterModel extends Model
                 AND A.JENIS_EPISODE = 'O'
                 AND A.STATUS_EPISODE = '55'
                 AND A.TGL_KELUAR IS NOT NULL
-                AND A.EPISODE_ID='B126123415923'
 
                 AND A.POLI_ID NOT IN (
                     'UGD01',
