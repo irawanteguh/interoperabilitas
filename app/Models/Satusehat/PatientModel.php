@@ -102,6 +102,7 @@ class PatientModel extends Model
             FROM SR01_GEN_PASIEN_MS A
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
+                AND A.WNA='Y'
                 AND A.SATUSEHAT_ID IS NULL
                 AND A.NO_IDENTITAS IS NOT NULL
                 AND REGEXP_LIKE(A.NO_IDENTITAS, '^[0-9]{16}$')
@@ -130,6 +131,7 @@ class PatientModel extends Model
             FROM SR01_GEN_PASIEN_MS A
             WHERE A.LOKASI_ID = '001'
                 AND A.AKTIF = '1'
+                AND A.WNA='Y'
                 AND A.SATUSEHAT_ID IN ('X', 'NOT FOUND')
                 AND A.NO_IDENTITAS IS NOT NULL
                 AND REGEXP_LIKE(A.NO_IDENTITAS, '^[0-9]{16}$')
