@@ -1,0 +1,22 @@
+{
+    "mikrobiologi.xlsx": {
+        "rows": 1000,
+        "sha256": "f2ec1ab2eb2d28f20e9228cee08006ffd6b9e85b678a4c8b0e90c4725c6c36f3"
+    },
+    "parasitologi.xlsx": {
+        "rows": 174,
+        "sha256": "fbeca9ffe90520640d7dbe6cd8574fb0f9fcfed0d5676f3bc98bf8e8b333d0ed"
+    },
+    "patologi-anatomi.xlsx": {
+        "rows": 408,
+        "sha256": "a7302483ebefd22b05aa73a613bf41ee0c8a3f922110fc565d99ea6afdd6c410"
+    },
+    "patologi-klinik-1.xlsx": {
+        "rows": 2698,
+        "sha256": "debc8b6719a0a4cb31af15eda1646ca6c08c6822176d2ca2b5a2d274a4ec1f64"
+    },
+    "patologi-klinik-2.xlsx": {
+        "rows": 2314,
+        "sha256": "befeb6217ea5013b222d1dc1bc20dd92b08164c8d1c649a4763d9664fafb9693"
+    }
+}

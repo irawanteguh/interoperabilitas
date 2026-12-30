@@ -77,3 +77,9 @@ $routes->get('mapping/location/resource', '\App\Modules\Mapping\Controllers\Loca
 $routes->get('dashboard/dashboard', '\App\Modules\Dashboard\Controllers\Dashboard::index', ['filter' => 'hmvcSession']);
 $routes->get('dashboard/dashboard/get-data', '\App\Modules\Dashboard\Controllers\Dashboard::getDataEncounter', ['filter' => 'hmvcSession:json']);
 $routes->get('dashboard/dashboard/patient-mapping', '\App\Modules\Dashboard\Controllers\Dashboard::getDataPatientMapping', ['filter' => 'hmvcSession:json']);
+
+$routes->get('mapping/lab', '\App\Modules\Mapping\Controllers\Lab::index', ['filter' => 'hmvcSession']);
+$routes->get('mapping/lab/get-data', '\App\Modules\Mapping\Controllers\Lab::getDatalab', ['filter' => 'hmvcSession:json']);
+$routes->post('mapping/lab/save', '\App\Modules\Mapping\Controllers\Lab::save', ['filter' => 'hmvcSession:json']);
+$routes->get('mapping/lab/master', '\App\Modules\Mapping\Controllers\Lab::getDatamaster', ['filter' => 'hmvcSession:json']);
+$routes->post('mapping/lab/master/snomed/create', '\App\Modules\Mapping\Controllers\Lab::createSnomed', ['filter' => 'hmvcSession:json']);

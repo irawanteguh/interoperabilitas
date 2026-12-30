@@ -15,6 +15,9 @@ class Landingpage extends BaseController
 
         if (is_string($scriptName) && preg_match('~\A/(?!/)[^?#]*index\.php\z~', $scriptName)) {
             $assetRoot = rtrim(dirname($scriptName), '/') . '/';
+            if (strpos($assetRoot, '/dataanalyst/interoperabilitas/public/') === 0) {
+                $assetRoot = '/dataanalyst/interoperabilitas/';
+            }
             $monitoringUrl = $assetRoot . 'monitoring/satusehat';
             $loginUrl = $assetRoot . 'auth/login';
         }

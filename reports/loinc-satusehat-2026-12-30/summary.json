@@ -1,0 +1,39 @@
+{
+    "source_rows": 6594,
+    "source_unique_codes": 3304,
+    "application_rows_all_locations": 3007,
+    "application_unique_codes_location_001": 2426,
+    "matched_codes": 2307,
+    "missing_codes": 997,
+    "different_display_codes": 2,
+    "inactive_only_codes": 0,
+    "local_codes_not_in_appendices": 119,
+    "cholesterol": {
+        "2093-3": {
+            "official_rows": 4,
+            "local_rows": 2,
+            "active_local_rows": 2
+        },
+        "2085-9": {
+            "official_rows": 4,
+            "local_rows": 2,
+            "active_local_rows": 2
+        },
+        "2089-1": {
+            "official_rows": 4,
+            "local_rows": 2,
+            "active_local_rows": 2
+        },
+        "18262-6": {
+            "official_rows": 0,
+            "local_rows": 0,
+            "active_local_rows": 0
+        },
+        "13457-7": {
+            "official_rows": 0,
+            "local_rows": 0,
+            "active_local_rows": 0
+        }
+    },
+    "checked_at": "2026-12-30T09:44:31+01:00"
+}
